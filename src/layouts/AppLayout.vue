@@ -61,6 +61,10 @@ async function signOut() {
           <p>ADMINISTRATION</p>
           <RouterLink v-for="item in admin" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
         </template>
+        <template v-if="session.can('academics.view')">
+          <p>ACADEMICS</p>
+          <RouterLink to="/academics"><Icon name="school" /> Academic setup</RouterLink>
+        </template>
         <p>ACCOUNT</p>
         <RouterLink to="/profile"><Icon name="user" /> My profile</RouterLink>
       </nav>
@@ -103,6 +107,10 @@ async function signOut() {
       <template v-if="admin.length">
         <p>ADMINISTRATION</p>
         <RouterLink v-for="item in admin" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+      </template>
+      <template v-if="session.can('academics.view')">
+        <p>ACADEMICS</p>
+        <RouterLink to="/academics" @click="closeNav"><Icon name="school" /> Academic setup</RouterLink>
       </template>
       <p>ACCOUNT</p>
       <RouterLink to="/profile" @click="closeNav"><Icon name="user" /> My profile</RouterLink>

@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
     { path: 'users/new', component: () => import('../features/users/UserForm.vue'), meta: {permission:'users.create', title:'Add user'} },
     { path: 'users/:id(\\d+)', component: () => import('../features/users/UserForm.vue'), meta: {permission:'users.view', title:'User details'} },
     { path: 'roles', component: () => import('../features/roles/RolesPage.vue'), meta: {permission:'roles.view', title:'Roles & permissions'} },
+    { path: 'academics', name: 'academics', component: () => import('../features/academics/AcademicsPage.vue'), meta: {permission:'academics.view', title:'Academic setup'} },
     { path: 'settings', component: () => import('../features/settings/SettingsPage.vue'), meta: {permission:'settings.view', title:'Global settings'} },
     { path: 'forbidden', component: MessagePage, props: { forbidden: true }, meta: {title:'Access restricted'} },
     { path: ':pathMatch(.*)*', component: MessagePage, meta: {title:'Page not found'} },

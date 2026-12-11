@@ -8,6 +8,7 @@ export interface User {
 }
 export interface SessionUser extends User {
   school_id: number
+  is_school_admin?: boolean
   school: School
   permissions: string[]
 }
@@ -28,6 +29,9 @@ export interface Settings {
   school_name: string
   timezone: string
   currency: string
+  office_email?: string | null
+  office_phone?: string | null
+  office_address?: string | null
 }
 export interface Resource<T> { data: T }
 export interface Page<T> extends Resource<T[]> {
@@ -47,3 +51,4 @@ export type Capability =
   | 'users.view' | 'users.create' | 'users.update'
   | 'roles.view' | 'roles.create' | 'roles.update'
   | 'settings.view' | 'settings.update'
+  | 'academics.view' | 'academics.manage' | 'academics.years.activate' | 'academics.years.close'

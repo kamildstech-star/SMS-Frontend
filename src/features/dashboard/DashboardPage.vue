@@ -14,6 +14,7 @@ const modules = computed(() => [
   {title:'Add user', to:'/users/new', detail:'Create a staff account and assign available roles.', icon:'plus', tone:'indigo', allowed:session.can('users.create') && !session.can('users.view')},
   {title:'Roles & permissions', to:'/roles', detail:'Review and manage what different staff roles can access.', icon:'key', tone:'plum', allowed:session.can('roles.view')},
   {title:'Global settings', to:'/settings', detail:'Review your school’s identity, time zone and currency.', icon:'settings', tone:'teal', allowed:session.can('settings.view')},
+  {title:'Academic setup', to:'/academics', detail:'Manage academic years, classes, staff assignments and grading rules.', icon:'school', tone:'indigo', allowed:session.can('academics.view')},
   {title:'My profile', to:'/profile', detail:'Review your sign-in email and update your display name.', icon:'user', tone:'indigo', allowed:true},
 ].filter(item => item.allowed))
 </script>
