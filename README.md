@@ -1,10 +1,10 @@
 # School Management System · Frontend
 
-An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. It does not implement admissions, enrollment, fees, attendance, results, or other later modules.
+An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. It does not implement fees, attendance, results or other later modules.
 
 ## Local development
 
-Requirements: Node 24 LTS (a supported Node 22.13+ release also works), npm, and the matching [SMS-Backend](https://github.com/kamildstech-star/SMS-Backend) checkout with the Phase 2 migrations applied.
+Requirements: Node 24 LTS (a supported Node 22.13+ release also works), npm, and the matching [SMS-Backend](https://github.com/kamildstech-star/SMS-Backend) checkout with the latest migrations applied.
 
 1. Follow SMS-Backend's local instructions for PHP, the database, migrations and creating the first administrator. Start Laravel on `127.0.0.1:8000`.
 2. In a separate terminal, run:
@@ -34,6 +34,13 @@ After upgrading the backend and signing in as School Admin, open **Academic setu
 Use Academic staff for teacher assignments. An active, teaching-eligible staff record can be assigned without a login. For a subject teaching assignment, first map the subject to its class offering. A linked login alone does not grant permissions. Grading bands must run from 0 to 100 without gaps; to revise a saved scale, create another version under its code.
 
 The editor binds a new or edited record to the year shown when it opened. A changed current year never retargets that record. An activation conflict requires refreshing and explicitly confirming again. Closed years remain available for authorized read-only review.
+
+## Admissions and student records
+
+- Use **Admissions** to log an enquiry or create a draft, then submit, review and approve or reject it as your permissions allow. Approval creates the student and their first enrollment together. Year, class and section are explicit.
+- Use **Student records** to find the profile and see personal information, guardians, dated enrollment history and private documents. Transfers do not rewrite the old placement; withdrawals and graduation retain history. Guardian verification records a staff decision, not portal access.
+- Use **Import CSV** to download the header template, choose academic IDs, and preview row errors before confirming. A preview never creates students. Import work should use fictional fixtures until the school approves its policy for real records.
+- Attachments are downloaded only from authorized record views, not previewed inline. Hosted data policy, operator training and release sign-off are separate.
 
 ## Checks
 

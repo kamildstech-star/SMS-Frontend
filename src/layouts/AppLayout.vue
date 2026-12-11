@@ -20,6 +20,11 @@ const admin = computed(() => ([
   {label:'Roles & permissions', icon:'key', to:'/roles', permission:'roles.view'},
   {label:'Global settings', icon:'settings', to:'/settings', permission:'settings.view'},
 ] as const).filter(item => session.can(item.permission as Capability)))
+const registry = computed(() => ([
+  {label:'Admissions', icon:'school', to:'/admissions', permission:'admissions.view'},
+  {label:'Student records', icon:'users', to:'/students', permission:'students.view'},
+  {label:'Guardians', icon:'user', to:'/guardians', permission:'guardians.view'},
+] as const).filter(item => session.can(item.permission)))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
 function closeNav() {
   if (!navDialog.value?.open) return false
@@ -64,6 +69,10 @@ async function signOut() {
         <template v-if="session.can('academics.view')">
           <p>ACADEMICS</p>
           <RouterLink to="/academics"><Icon name="school" /> Academic setup</RouterLink>
+        </template>
+        <template v-if="registry.length">
+          <p>STUDENT SERVICES</p>
+          <RouterLink v-for="item in registry" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
         </template>
         <p>ACCOUNT</p>
         <RouterLink to="/profile"><Icon name="user" /> My profile</RouterLink>
@@ -111,6 +120,10 @@ async function signOut() {
       <template v-if="session.can('academics.view')">
         <p>ACADEMICS</p>
         <RouterLink to="/academics" @click="closeNav"><Icon name="school" /> Academic setup</RouterLink>
+      </template>
+      <template v-if="registry.length">
+        <p>STUDENT SERVICES</p>
+        <RouterLink v-for="item in registry" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
       </template>
       <p>ACCOUNT</p>
       <RouterLink to="/profile" @click="closeNav"><Icon name="user" /> My profile</RouterLink>

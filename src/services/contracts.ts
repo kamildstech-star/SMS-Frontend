@@ -52,3 +52,8 @@ export type Capability =
   | 'roles.view' | 'roles.create' | 'roles.update'
   | 'settings.view' | 'settings.update'
   | 'academics.view' | 'academics.manage' | 'academics.years.activate' | 'academics.years.close'
+  | 'admissions.view' | 'admissions.manage' | 'admissions.review' | 'admissions.approve' | 'admissions.reject'
+  | 'students.view' | 'students.create' | 'students.update' | 'students.import'
+  | 'enrollments.manage' | 'enrollments.transfer' | 'enrollments.withdraw' | 'enrollments.graduate'
+  | 'guardians.view' | 'guardians.manage' | 'guardians.links.manage' | 'guardians.links.verify'
+  | 'documents.view' | 'documents.manage'

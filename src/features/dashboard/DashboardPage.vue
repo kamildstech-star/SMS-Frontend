@@ -15,6 +15,9 @@ const modules = computed(() => [
   {title:'Roles & permissions', to:'/roles', detail:'Review and manage what different staff roles can access.', icon:'key', tone:'plum', allowed:session.can('roles.view')},
   {title:'Global settings', to:'/settings', detail:'Review your school’s identity, time zone and currency.', icon:'settings', tone:'teal', allowed:session.can('settings.view')},
   {title:'Academic setup', to:'/academics', detail:'Manage academic years, classes, staff assignments and grading rules.', icon:'school', tone:'indigo', allowed:session.can('academics.view')},
+  {title:'Admissions', to:'/admissions', detail:'Track enquiries and review admission applications.', icon:'school', tone:'teal', allowed:session.can('admissions.view')},
+  {title:'Student records', to:'/students', detail:'Find student profiles and review enrollment history.', icon:'users', tone:'indigo', allowed:session.can('students.view')},
+  {title:'Guardians', to:'/guardians', detail:'Review guardian contacts and manage student links as permitted.', icon:'user', tone:'plum', allowed:session.can('guardians.view')},
   {title:'My profile', to:'/profile', detail:'Review your sign-in email and update your display name.', icon:'user', tone:'indigo', allowed:true},
 ].filter(item => item.allowed))
 </script>

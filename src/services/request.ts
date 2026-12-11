@@ -64,16 +64,17 @@ export async function api<T>(
   path: string,
   method: Method = 'GET',
   payload?: unknown,
-  options: { signal?: AbortSignal; noSessionRedirect?: boolean } = {},
+  options: { signal?: AbortSignal; noSessionRedirect?: boolean; download?: boolean } = {},
 ): Promise<T> {
-  if (!path.startsWith('/') || path.startsWith('//')) throw new TypeError('API requests require a relative same-origin path.')
+  if (!path.startsWith('/') || path.startsWith('//') || /[\u0000-\u001f\u007f\\]/.test(path)) throw new TypeError('API requests require a relative same-origin path.')
   if (method !== 'GET') await ensureCsrf()
+  const multipart = typeof FormData !== 'undefined' && payload instanceof FormData
   let response: Response
   try {
     response = await fetch(path, {
       method, credentials: 'same-origin', redirect: 'error', cache: 'no-store', referrerPolicy: 'origin',
-      headers: requestHeaders(method, readCookie(document.cookie, 'XSRF-TOKEN'), payload !== undefined),
-      body: payload === undefined ? undefined : JSON.stringify(payload), signal: options.signal,
+      headers: requestHeaders(method, readCookie(document.cookie, 'XSRF-TOKEN'), payload !== undefined && !multipart),
+      body: multipart ? payload : payload === undefined ? undefined : JSON.stringify(payload), signal: options.signal,
     })
   } catch (error) {
     if (options.signal?.aborted) throw error
@@ -81,6 +82,12 @@ export async function api<T>(
   }
   if (response.status === 204) return undefined as T
   const responseRef = response.headers.get('X-Request-ID')
+  if (options.download && response.ok) {
+    if (!/^attachment(?:;|$)/i.test(response.headers.get('Content-Disposition') || '')) {
+      throw new ApiError(502, 'The server did not return a private download.', {}, responseRef || undefined)
+    }
+    return await response.blob() as T
+  }
   let body: { message?: string; errors?: unknown; reference?: string } | undefined
   if (response.headers.get('content-type')?.includes('json')) {
     try { body = await response.json() } catch { /* A malformed response is handled below. */ }

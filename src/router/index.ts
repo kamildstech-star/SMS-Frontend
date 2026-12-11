@@ -12,6 +12,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     guest?: boolean
     permission?: Capability
+    permissions?: Capability[]
     title?: string
   }
 }
@@ -31,6 +32,14 @@ const routes: RouteRecordRaw[] = [
     { path: 'users/:id(\\d+)', component: () => import('../features/users/UserForm.vue'), meta: {permission:'users.view', title:'User details'} },
     { path: 'roles', component: () => import('../features/roles/RolesPage.vue'), meta: {permission:'roles.view', title:'Roles & permissions'} },
     { path: 'academics', name: 'academics', component: () => import('../features/academics/AcademicsPage.vue'), meta: {permission:'academics.view', title:'Academic setup'} },
+    { path: 'admissions', name: 'admissions', component: () => import('../features/registry/AdmissionsPage.vue'), meta: {permission:'admissions.view', title:'Admissions'} },
+    { path: 'admissions/new', name: 'admission-create', component: () => import('../features/registry/ApplicationPage.vue'), meta: {permissions:['admissions.view','admissions.manage'], title:'New application'} },
+    { path: 'admissions/:id(\\d+)', name: 'admission-detail', component: () => import('../features/registry/ApplicationPage.vue'), meta: {permission:'admissions.view', title:'Admission application'} },
+    { path: 'students', name: 'students', component: () => import('../features/registry/StudentsPage.vue'), meta: {permission:'students.view', title:'Student records'} },
+    { path: 'students/new', name: 'student-create', component: () => import('../features/registry/StudentCreatePage.vue'), meta: {permissions:['students.view','students.create'], title:'Add student'} },
+    { path: 'students/import', name: 'student-import', component: () => import('../features/registry/StudentImportPage.vue'), meta: {permissions:['students.view','students.import'], title:'Import students'} },
+    { path: 'students/:id(\\d+)', name: 'student-detail', component: () => import('../features/registry/StudentProfilePage.vue'), meta: {permission:'students.view', title:'Student profile'} },
+    { path: 'guardians', name: 'guardians', component: () => import('../features/registry/GuardiansPage.vue'), meta: {permission:'guardians.view', title:'Guardians'} },
     { path: 'settings', component: () => import('../features/settings/SettingsPage.vue'), meta: {permission:'settings.view', title:'Global settings'} },
     { path: 'forbidden', component: MessagePage, props: { forbidden: true }, meta: {title:'Access restricted'} },
     { path: ':pathMatch(.*)*', component: MessagePage, meta: {title:'Page not found'} },
@@ -51,7 +60,7 @@ export function createAppRouter(pinia: Pinia) {
       return
     }
     if (!session.user) return { name:'login', query: { next: to.fullPath, ...((wasSignedIn && !session.checkError) || from.query.expired === '1' ? {expired:'1'} : {}) } }
-    if (to.meta.permission && !session.can(to.meta.permission)) return '/forbidden'
+    if ((to.meta.permission && !session.can(to.meta.permission)) || to.meta.permissions?.some(permission => !session.can(permission))) return '/forbidden'
   })
   router.afterEach(to => { document.title = (to.meta.title || 'Workspace') + ' · School Management System' })
   function redirectExpired() {
