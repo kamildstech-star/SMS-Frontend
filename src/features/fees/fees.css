@@ -1,0 +1,44 @@
+.fee-workspace { min-width:0; }
+.fee-menu { display:flex; flex-wrap:wrap; gap:.25rem; padding:.35rem; margin-bottom:1rem; }
+.fee-menu a { color:#394668; text-decoration:none; font-size:.835rem; font-weight:750; padding:.52rem .68rem; min-height:42px; display:inline-flex; align-items:center; border-radius:.45rem; }
+.fee-menu a:hover,.fee-menu a[aria-current="page"] { background:#f1ebff; color:var(--brand-dark); }
+.fee-stack { display:grid; min-width:0; gap:.95rem; }
+.fee-panel { min-width:0; padding:1rem; }
+.fee-panel h2 { margin:0 0 .57rem; font-size:1.05rem; font-weight:790; overflow-wrap:anywhere; }
+.fee-panel h3 { margin:.05rem 0 .5rem; font-size:.91rem; font-weight:760; overflow-wrap:anywhere; }
+.fee-panels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; align-items:start; }
+.fee-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.fee-fields.fee-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.fee-wide { grid-column:1/-1; min-width:0; }
+.fee-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+.fee-actions > * { max-width:100%; white-space:normal; }
+.fee-note { margin:0; font-size:.84rem; color:var(--muted); line-height:1.52; overflow-wrap:anywhere; }
+.fee-well { padding:.7rem .8rem; border-radius:.55rem; background:#f5f1fd; color:#3f3365; }
+.fee-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:.65rem; }
+.fee-toolbar .field { flex:1 1 11rem; min-width:0; }
+.fee-counter { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.55rem; }
+.fee-counter div { display:grid; gap:.28rem; padding:.7rem .8rem; border:1px solid var(--line); border-radius:.55rem; min-width:0; }
+.fee-counter strong { overflow-wrap:anywhere; font-size:1.07rem; font-variant-numeric:tabular-nums; }
+.fee-counter span { color:var(--muted); font-size:.77rem; font-weight:700; }
+.fee-scroll { max-width:100%; overflow:auto; }
+.fee-scroll:focus-visible { outline:2px solid var(--brand-dark); outline-offset:2px; }
+.fee-table { width:100%; border-collapse:collapse; text-align:left; min-width:34rem; font-size:.83rem; }
+.fee-table th { background:#f7f5ff; color:#35295b; font-size:.75rem; }
+.fee-table th,.fee-table td { border-bottom:1px solid var(--line); padding:.55rem .6rem; text-align:left; overflow-wrap:anywhere; vertical-align:top; }
+.fee-table .money { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.fee-detail { display:flex; flex-wrap:wrap; gap:.5rem 1rem; font-size:.83rem; }
+.fee-detail span b { display:block; overflow-wrap:anywhere; }
+.fee-allocation-list { display:grid; gap:.5rem; }
+.fee-allocation-line { display:grid; grid-template-columns:minmax(0,1fr) minmax(8rem,12rem); align-items:center; gap:.65rem; padding:.6rem; border:1px solid var(--line); border-radius:.55rem; }
+.fee-allocation-line > div { overflow-wrap:anywhere; }
+.fee-check { display:flex; gap:.5rem; align-items:start; font-weight:700; font-size:.85rem; }
+.fee-check input { inline-size:1rem; block-size:1rem; flex:none; }
+.fee-empty { margin:0; font-size:.86rem; padding:.55rem 0; }
+.fee-divider { border:0; border-top:1px solid var(--line); margin:.75rem 0; }
+.fee-receipt-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem; overflow-wrap:anywhere; }
+@media(max-width:680px) {
+ .fee-panels,.fee-fields,.fee-fields.fee-three { grid-template-columns:minmax(0,1fr); }
+ .fee-panel { padding:.75rem; }
+ .fee-menu a { flex:1 1 8.5rem; }
+ .fee-allocation-line { grid-template-columns:minmax(0,1fr); }
+}

@@ -1,6 +1,6 @@
 # School Management System · Frontend
 
-An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. It does not implement fees, attendance, results or other later modules.
+An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. Phase 4 adds fees, collections and reconciliation. It does not implement attendance, results, payroll, portals or later modules.
 
 ## Local development
 
@@ -21,7 +21,7 @@ There is no bundled administrator password, fixture account, or frontend API tok
 
 ## API and routing
 
-- Browser routes are `/login`, `/forgot-password`, `/reset-password`, `/dashboard`, `/profile`, `/users`, `/users/new`, `/users/:id`, `/roles`, `/settings`, and `/academics`. Links into an authenticated page prompt staff to sign in first.
+- Browser routes are `/login`, `/forgot-password`, `/reset-password`, `/dashboard`, `/profile`, `/users`, `/users/new`, `/users/:id`, `/roles`, `/settings`, `/academics`, `/admissions`, `/students`, `/guardians`, and `/fees`. Links into an authenticated page prompt staff to sign in first.
 - Vite forwards `/api/*` and `/sanctum/*`; only **POST** requests to login, logout, forgot-password and reset-password are forwarded. The reset email opens the Vue reset page with its token and email; the form submits both back to Laravel. Auth state and CSRF are browser cookies, not tokens stored by the SPA.
 - The API client accepts Laravel's JSON envelope, pagination and validation errors. Navigation refreshes staff access on entry into a different protected screen. An active page does not poll for account changes. The API enforces access and protected account rules on every call; a rejected CSRF write is never replayed automatically.
 - Delegated managers see read-only controls for accounts and roles outside their own access. Server-origin settings and assignable roles come from Laravel.
@@ -42,6 +42,14 @@ The editor binds a new or edited record to the year shown when it opened. A chan
 - Use **Import CSV** to download the header template, choose academic IDs, and preview row errors before confirming. A preview never creates students. Import work should use fictional fixtures until the school approves its policy for real records.
 - Attachments are downloaded only from authorized record views, not previewed inline. Hosted data policy, operator training and release sign-off are separate.
 
+## Fees and collections
+
+Open **Fees & collections** with a matching Phase 4 backend and finance permissions. Use **Fee setup** for fee heads and effective-dated class structure revisions, then **Student fees** for individual assignments and concessions. The **Monthly billing** preview uses the selected year, month, roster cutoff and due date; verify the preview before issuing. Changed rates and transfers do not rewrite issued invoices. **Challans** opens the protected printable document in a new tab.
+
+Record received cash only after opening a cash shift. Authorized bank staff record externally verified entries, not transfers. Allocate one student’s payment to one or more of that student’s invoices, review the exact amount, then post it. If the response is uncertain, retry the same confirmation in that dialog or check Payment history before starting a replacement attempt. Receipts, adjustments, refunds and reversals preserve the original posting. A refund must be requested, separately approved and recorded as settled after it actually happened outside the application.
+
+Use the dashboard, student ledger, overdue report and daily collection/reconciliation tabs for posted activity. Confirm the school’s cutoff, late-charge, access and approval policy with its finance staff before using real school records. No nationwide bank/payment gateway or automatic disbursement is included. See [backend Phase 4 workflow](https://github.com/kamildstech-star/SMS-Backend/blob/phase-4-fees-collections/docs/phase-4-delivery.md).
+
 ## Checks
 
 ```sh
@@ -50,4 +58,4 @@ npm run typecheck
 npm run build
 ```
 
-Tests exercise routing, session and CSRF behavior, year-scoped payloads and transitions, teacher choices and grading range validation. Browser integration requires both servers running and a fictional school staff account.
+Tests exercise routing, session and CSRF behavior, year-scoped payloads and transitions, teacher choices, grading range validation, byte-safe fee print routes, exact paisa parsing, split allocations and retry keys. Browser integration requires both servers running and a fictional school staff account.

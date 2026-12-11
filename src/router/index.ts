@@ -40,6 +40,7 @@ const routes: RouteRecordRaw[] = [
     { path: 'students/import', name: 'student-import', component: () => import('../features/registry/StudentImportPage.vue'), meta: {permissions:['students.view','students.import'], title:'Import students'} },
     { path: 'students/:id(\\d+)', name: 'student-detail', component: () => import('../features/registry/StudentProfilePage.vue'), meta: {permission:'students.view', title:'Student profile'} },
     { path: 'guardians', name: 'guardians', component: () => import('../features/registry/GuardiansPage.vue'), meta: {permission:'guardians.view', title:'Guardians'} },
+    { path: 'fees', name: 'fees', component: () => import('../features/fees/FeesPage.vue'), meta: {permission:'fees.view', title:'Fees & collections'} },
     { path: 'settings', component: () => import('../features/settings/SettingsPage.vue'), meta: {permission:'settings.view', title:'Global settings'} },
     { path: 'forbidden', component: MessagePage, props: { forbidden: true }, meta: {title:'Access restricted'} },
     { path: ':pathMatch(.*)*', component: MessagePage, meta: {title:'Page not found'} },

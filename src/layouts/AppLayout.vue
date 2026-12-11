@@ -74,6 +74,10 @@ async function signOut() {
           <p>STUDENT SERVICES</p>
           <RouterLink v-for="item in registry" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
         </template>
+        <template v-if="session.can('fees.view')">
+          <p>FINANCE</p>
+          <RouterLink to="/fees"><Icon name="grid" /> Fees &amp; collections</RouterLink>
+        </template>
         <p>ACCOUNT</p>
         <RouterLink to="/profile"><Icon name="user" /> My profile</RouterLink>
       </nav>
@@ -124,6 +128,10 @@ async function signOut() {
       <template v-if="registry.length">
         <p>STUDENT SERVICES</p>
         <RouterLink v-for="item in registry" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+      </template>
+      <template v-if="session.can('fees.view')">
+        <p>FINANCE</p>
+        <RouterLink to="/fees" @click="closeNav"><Icon name="grid" /> Fees &amp; collections</RouterLink>
       </template>
       <p>ACCOUNT</p>
       <RouterLink to="/profile" @click="closeNav"><Icon name="user" /> My profile</RouterLink>

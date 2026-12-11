@@ -57,3 +57,5 @@ export type Capability =
   | 'enrollments.manage' | 'enrollments.transfer' | 'enrollments.withdraw' | 'enrollments.graduate'
   | 'guardians.view' | 'guardians.manage' | 'guardians.links.manage' | 'guardians.links.verify'
   | 'documents.view' | 'documents.manage'
+  | 'fees.view' | 'fees.configure' | 'fees.generate' | 'fees.collect' | 'fees.bank.record'
+  | 'fees.adjust' | 'fees.reverse' | 'fees.refunds.request' | 'fees.refunds.approve' | 'fees.refunds.settle' | 'fees.reconcile'
