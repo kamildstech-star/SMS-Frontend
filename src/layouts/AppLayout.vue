@@ -24,6 +24,7 @@ const registry = computed(() => ([
   {label:'Admissions', icon:'school', to:'/admissions', permission:'admissions.view'},
   {label:'Student records', icon:'users', to:'/students', permission:'students.view'},
   {label:'Guardians', icon:'user', to:'/guardians', permission:'guardians.view'},
+  {label:'Student attendance', icon:'check', to:'/attendance', permission:'attendance.view'},
 ] as const).filter(item => session.can(item.permission)))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
 function closeNav() {

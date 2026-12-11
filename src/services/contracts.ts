@@ -59,3 +59,7 @@ export type Capability =
   | 'documents.view' | 'documents.manage'
   | 'fees.view' | 'fees.configure' | 'fees.generate' | 'fees.collect' | 'fees.bank.record'
   | 'fees.adjust' | 'fees.reverse' | 'fees.refunds.request' | 'fees.refunds.approve' | 'fees.refunds.settle' | 'fees.reconcile'
+
+  | 'attendance.view' | 'attendance.all' | 'attendance.mark' | 'attendance.submit' | 'attendance.lock'
+  | 'attendance.correct' | 'attendance.correct.review' | 'attendance.leave.request' | 'attendance.leave.review'
+  | 'attendance.reports' | 'attendance.override-holiday'

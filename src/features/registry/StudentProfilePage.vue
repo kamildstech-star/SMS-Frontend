@@ -77,7 +77,11 @@ const facts=computed<Array<[string,string|null|undefined]>>(() => row.value ? [
 </script>
 <template>
   <RouterLink :to="{name:'students'}" class="back-link">Back to student records</RouterLink>
-  <PageHeading section="STUDENT SERVICES" :title="row?.name || 'Student profile'" :description="row ? 'Admission no. '+row.admission_no+' · '+statusName(row.status) : undefined" />
+  <PageHeading section="STUDENT SERVICES" :title="row?.name || 'Student profile'" :description="row ? 'Admission no. '+row.admission_no+' · '+statusName(row.status) : undefined">
+    <template v-if="row && session.can('attendance.view') && session.can('attendance.reports')" #actions>
+      <RouterLink class="btn btn-secondary" :to="{name:'attendance',query:{view:'reports',student:String(row.id)}}">Attendance summary</RouterLink>
+    </template>
+  </PageHeading>
   <Alert v-if="route.query.created === '1' && row" kind="success" class="mb-4">Student profile created. Add enrollment when ready.</Alert>
   <RegistryError :error="loadError" fallback="The student record could not be loaded." retry @retry="load(!!row)" />
   <div v-if="loading" class="panel panel-content" role="status">Loading student profile…</div>

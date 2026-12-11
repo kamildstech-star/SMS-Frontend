@@ -21,7 +21,7 @@ There is no bundled administrator password, fixture account, or frontend API tok
 
 ## API and routing
 
-- Browser routes are `/login`, `/forgot-password`, `/reset-password`, `/dashboard`, `/profile`, `/users`, `/users/new`, `/users/:id`, `/roles`, `/settings`, `/academics`, `/admissions`, `/students`, `/guardians`, and `/fees`. Links into an authenticated page prompt staff to sign in first.
+- Browser routes are `/login`, `/forgot-password`, `/reset-password`, `/dashboard`, `/profile`, `/users`, `/users/new`, `/users/:id`, `/roles`, `/settings`, `/academics`, `/admissions`, `/students`, `/guardians`, `/fees`, and `/attendance`. Links into an authenticated page prompt staff to sign in first.
 - Vite forwards `/api/*` and `/sanctum/*`; only **POST** requests to login, logout, forgot-password and reset-password are forwarded. The reset email opens the Vue reset page with its token and email; the form submits both back to Laravel. Auth state and CSRF are browser cookies, not tokens stored by the SPA.
 - The API client accepts Laravel's JSON envelope, pagination and validation errors. Navigation refreshes staff access on entry into a different protected screen. An active page does not poll for account changes. The API enforces access and protected account rules on every call; a rejected CSRF write is never replayed automatically.
 - Delegated managers see read-only controls for accounts and roles outside their own access. Server-origin settings and assignable roles come from Laravel.
@@ -50,6 +50,14 @@ Record received cash only after opening a cash shift. Authorized bank staff reco
 
 Use the dashboard, student ledger, overdue report and daily collection/reconciliation tabs for posted activity. Confirm the school’s cutoff, late-charge, access and approval policy with its finance staff before using real school records. No nationwide bank/payment gateway or automatic disbursement is included. See [backend Phase 4 workflow](https://github.com/kamildstech-star/SMS-Backend/blob/phase-4-fees-collections/docs/phase-4-delivery.md).
 
+## Student attendance
+
+Open **Student attendance** with the Phase 5 backend and attendance access. Choose the school date, academic year and class/section in **Daily register**. An authorized staff member opens a draft and marks each student present, absent, late or on leave. The bulk-present shortcut only marks unmarked students without approved leave. Individual leave without approval needs a note. Save draft changes, then submit explicitly; authorized staff may lock the official register. These actions do not send external messages.
+
+Use **Register history** for saved drafts and official records. If an enrollment change makes a draft stale, review the server message and explicitly refresh the roster. If another account or tab changed the version, or the connection failed during a write, reload and inspect the register before retrying. Unsaved changes never queue offline and are not stored in the browser. A holiday override requires permission and a recorded reason.
+
+Use **Student leave** to request or review leave. Approved leave is a suggested mark, not an update to submitted attendance. Use a submitted or locked register to request a correction with a reason. Another authorized staff member reviews it under **Corrections**, and approval preserves the original attendance. **Reports** shows official class and individual attendance by month or date range. The rate counts late as attended, excludes leave, and never treats missing registers as absences. Use the roster date selector to look up past sections and students separately from the reporting period.
+
 ## Checks
 
 ```sh
@@ -58,4 +66,4 @@ npm run typecheck
 npm run build
 ```
 
-Tests exercise routing, session and CSRF behavior, year-scoped payloads and transitions, teacher choices, grading range validation, byte-safe fee print routes, exact paisa parsing, split allocations and retry keys. Browser integration requires both servers running and a fictional school staff account.
+Tests exercise routing, session and CSRF behavior, year-scoped payloads and transitions, teacher choices, grading range validation, byte-safe fee print routes, exact paisa parsing, split allocations, retry keys, attendance dates, and draft edits and bulk-mark rules. Browser integration requires both servers running and a fictional school staff account.

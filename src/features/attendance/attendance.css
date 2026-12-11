@@ -1,0 +1,54 @@
+.at-workspace,.at-stack,.at-panel { min-width:0; }
+.at-stack { display:grid; gap:.85rem; }
+.at-panel { padding:1rem; }
+.at-panel h2 { margin:0 0 .27rem; font-size:1.07rem; font-weight:790; overflow-wrap:anywhere; }
+.at-menu { display:flex; flex-wrap:wrap; gap:.25rem; padding:.35rem; margin-bottom:1rem; }
+.at-menu a { display:inline-flex; align-items:center; color:#3e4566; text-decoration:none; font-size:.84rem; font-weight:750; padding:.5rem .68rem; min-height:42px; border-radius:.46rem; }
+.at-menu a:hover,.at-menu a[aria-current="page"] { background:#f0e9ff; color:var(--brand-dark); }
+.at-toolbar,.at-actions,.at-topline { display:flex; flex-wrap:wrap; gap:.6rem; min-width:0; }
+.at-toolbar { align-items:end; }
+.at-toolbar > .field { flex:1 1 10rem; }
+.at-actions { align-items:center; }
+.at-topline { align-items:start; justify-content:space-between; }
+.at-topline > div { min-width:0; }
+.at-workspace .field { min-width:0; }
+.at-workspace .field :is(input,select,textarea) { min-width:0; max-width:100%; }
+.at-workspace .btn { max-width:100%; white-space:normal; text-align:center; }
+.at-note { margin:0; font-size:.85rem; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; }
+.at-counters { display:grid; gap:.47rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); }
+.at-counters > div { display:flex; flex-direction:column; gap:.22rem; border:1px solid var(--line); border-radius:.5rem; padding:.55rem .7rem; }
+.at-counters span { color:var(--muted); font-size:.76rem; font-weight:700; }
+.at-counters strong { font-size:1.2rem; font-variant-numeric:tabular-nums; }
+.at-roster { padding:0; margin:0; list-style:none; display:grid; gap:.45rem; }
+.at-roster-row,.at-history-row,.at-request-row { display:grid; align-items:center; gap:.6rem; border:1px solid var(--line); border-radius:.5rem; min-width:0; padding:.65rem; overflow-wrap:anywhere; }
+.at-roster-row { grid-template-columns:minmax(0,1.1fr) minmax(0,.75fr) minmax(0,1fr); }
+.at-history-row { grid-template-columns:minmax(0,1fr) minmax(6rem,.5fr) max-content; }
+.at-request-row { align-items:start; gap:.38rem; }
+.at-student { display:flex; align-items:center; gap:.65rem; min-width:0; }
+.at-student strong,.at-student small { display:block; overflow-wrap:anywhere; }
+.at-student small,.at-table small { color:var(--muted); font-size:.79rem; }
+.at-student .at-hint { color:#245841; font-weight:700; }
+.at-record { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .5rem; min-width:0; }
+.at-badge { display:inline-block; width:max-content; max-width:100%; border-radius:1rem; padding:.27rem .54rem; background:#f1edfa; color:#44356f; font-size:.77rem; font-weight:760; }
+.at-badge[data-state="present"],.at-badge[data-state="approved"],.at-badge[data-state="submitted"] { background:#e7f6ee; color:#205938; }
+.at-badge[data-state="absent"],.at-badge[data-state="rejected"] { background:#ffebed; color:#9b2940; }
+.at-badge[data-state="late"],.at-badge[data-state="draft"],.at-badge[data-state="requested"] { background:#fff1d6; color:#784708; }
+.at-badge[data-state="locked"] { background:#e9eef8; color:#34496d; }
+.at-check { display:grid; place-items:center; flex:none; min-width:28px; min-height:36px; }
+.at-check input { width:1.1rem; height:1.1rem; accent-color:var(--brand-dark); }
+.at-form-grid { display:grid; gap:.6rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.at-selected { justify-content:space-between; align-items:center; border-radius:.48rem; padding:.6rem; background:#f3effc; overflow-wrap:anywhere; }
+.at-reason { margin:0; font-size:.87rem; overflow-wrap:anywhere; white-space:pre-wrap; }
+.at-scroll { max-width:100%; overflow:auto; }
+.at-scroll:focus-visible { outline:2px solid var(--brand-dark); outline-offset:2px; }
+.at-table { min-width:32rem; width:100%; border-collapse:collapse; }
+.at-table :is(th,td) { padding:.55rem; text-align:left; border-bottom:1px solid var(--line); font-size:.84rem; overflow-wrap:anywhere; }
+.at-table thead th { color:#413768; background:#f6f3ff; }
+.at-table small { display:block; font-weight:400; }
+@media(max-width:680px) {
+  .at-panel { padding:.7rem; }
+  .at-roster-row,.at-history-row,.at-form-grid { grid-template-columns:minmax(0,1fr); }
+  .at-history-row .btn,.at-roster-row .btn { justify-self:start; }
+  .at-toolbar .field { flex-basis:min(100%,11.5rem); }
+  .at-menu a { flex:1 1 7.5rem; }
+}
