@@ -9,7 +9,7 @@ import Icon from '../../components/Icon.vue'
 import AcademicEditor from './AcademicEditor.vue'
 import { academicContext, allAcademic, changeYear, listAcademic } from './api'
 import type { AcademicPage } from './api'
-import { academicResource, initialYear, lookupLabel, numericId, resourceGroups, resources, rowLabel, statusLabel, text, yearLocked } from './model'
+import { academicResource, initialYear, lookupLabel, numericId, resourceGroups, resources, rowLabel, statusLabel, statusesFor, text, yearLocked } from './model'
 import type { AcademicResource, AcademicRow, Lookups, LookupResource } from './model'
 
 const session = useSession()
@@ -30,6 +30,12 @@ const ready = ref(false)
 const contextBusy = ref(false)
 const contextError = ref<unknown>(null)
 const page = ref(1)
+const searchDraft = ref('')
+const filterDraft = ref('')
+const appliedQuery = ref('')
+const appliedStatus = ref('')
+const hasFilters = computed(() => !!(appliedQuery.value || appliedStatus.value))
+const statuses = computed(() => statusesFor(active.value))
 const listing = ref<AcademicPage>()
 const lookups = ref<Lookups>({})
 const rowsBusy = ref(false)
@@ -54,6 +60,17 @@ function chooseYear(value: string) {
   page.value = 1
   selectedId.value = next
   success.value = ''
+}
+function applyFilters() {
+  page.value = 1
+  appliedQuery.value = searchDraft.value.trim()
+  searchDraft.value = appliedQuery.value
+  appliedStatus.value = filterDraft.value
+}
+function clearFilters() {
+  searchDraft.value = ''
+  filterDraft.value = ''
+  applyFilters()
 }
 async function loadContext() {
   contextRequest?.abort()
@@ -84,7 +101,7 @@ async function loadRows(reuseDependencies = false) {
     rowsBusy.value = false
     return
   }
-  if (chosenResource === 'years') {
+  if (chosenResource === 'years' && !hasFilters.value) {
     const lastPage = Math.max(1,Math.ceil(years.value.length / pageSize))
     if (page.value > lastPage) { page.value = lastPage; return }
     listing.value = {
@@ -112,7 +129,7 @@ async function loadRows(reuseDependencies = false) {
         signal:request.signal,
       })] as const)).then(entries => Object.fromEntries(entries) as Lookups)
     const [result, references] = await Promise.all([
-      listAcademic(chosenResource,{yearId,page:page.value,signal:request.signal}),
+      listAcademic(chosenResource,{yearId,page:page.value,query:appliedQuery.value,status:appliedStatus.value,signal:request.signal}),
       referenceRows,
     ])
     if (request.signal.aborted) return
@@ -126,8 +143,8 @@ async function loadRows(reuseDependencies = false) {
     if (!request.signal.aborted) rowsBusy.value = false
   }
 }
-watch(active, () => { page.value = 1; success.value = '' },{flush:'sync'})
-watch([active,() => spec.value.scoped ? selectedId.value : null,page,ready], (values,previous) => {
+watch(active, () => { clearFilters(); success.value = '' },{flush:'sync'})
+watch([active,() => spec.value.scoped ? selectedId.value : null,page,ready,appliedQuery,appliedStatus], (values,previous) => {
   const sameScope = values[0] === previous[0] && values[1] === previous[1]
   void loadRows(sameScope)
 })
@@ -287,6 +304,23 @@ function restoreFocus() {
         <span v-if="yearLocked(selected)">Closed. Records in this year are read-only.</span>
         <span v-else>{{ selected.id === currentId ? 'Current academic year' : 'Viewing this year does not change the default academic year.' }}</span>
       </div>
+      <form v-if="!spec.scoped || selected" class="academy-list-filters" role="search" :aria-label="'Search ' + spec.title.toLowerCase()" @submit.prevent="applyFilters">
+        <div class="field">
+          <label for="academy-search">Search</label>
+          <div class="input-icon"><Icon name="search" :size="18" /><input id="academy-search" v-model="searchDraft" type="search" maxlength="120" placeholder="Name or code" /></div>
+        </div>
+        <div class="field">
+          <label for="academy-status">Status</label>
+          <select id="academy-status" v-model="filterDraft">
+            <option value="">All statuses</option>
+            <option v-for="status in statuses" :key="status.value" :value="status.value">{{ status.label }}</option>
+          </select>
+        </div>
+        <div class="academy-filter-actions">
+          <button class="btn btn-secondary" type="submit">Apply filters</button>
+          <button v-if="hasFilters || searchDraft || filterDraft" class="btn btn-ghost" type="button" @click="clearFilters">Clear filters</button>
+        </div>
+      </form>
       <div v-if="spec.scoped && !selected" class="empty-state compact">
         <h3>No academic year selected</h3>
         <p>Create an academic year before configuring this list.</p>
@@ -297,9 +331,9 @@ function restoreFocus() {
         {{ availableError(rowsError,'This list could not be loaded.') }} <button class="text-link" type="button" @click="loadRows()">Try again</button>
       </Alert></div>
       <div v-else-if="!listing?.data.length" class="empty-state compact">
-        <h3>No records yet</h3>
-        <p>{{ canAdd ? 'Use Add ' + spec.singular + ' to get started.' : 'There are no records to show in this view.' }}</p>
-        <div v-if="dependencies.length" class="academy-empty-actions">
+        <h3>{{ hasFilters ? 'No matching records' : 'No records yet' }}</h3>
+        <p>{{ hasFilters ? 'Try a different search or status.' : canAdd ? 'Use Add ' + spec.singular + ' to get started.' : 'There are no records to show in this view.' }}</p>
+        <div v-if="!hasFilters && dependencies.length" class="academy-empty-actions">
           <RouterLink v-for="dependency in dependencies" :key="dependency.view" :to="{name:'academics',query:{view:dependency.view}}" class="text-link">{{ dependency.label }}</RouterLink>
         </div>
       </div>
@@ -338,9 +372,9 @@ function restoreFocus() {
             </tbody>
           </table>
         </div>
-        <div v-if="listing.meta.last_page > 1" class="pager">
-          <p>Page {{ listing.meta.current_page }} of {{ listing.meta.last_page }} · {{ listing.meta.total }} records</p>
-          <div class="pager-actions">
+        <div v-if="listing.meta.last_page > 1 || hasFilters" class="pager">
+          <p>Page {{ listing.meta.current_page }} of {{ listing.meta.last_page }} · {{ listing.meta.total }} {{ listing.meta.total === 1 ? 'record' : 'records' }}</p>
+          <div v-if="listing.meta.last_page > 1" class="pager-actions">
             <button class="btn btn-small btn-secondary" type="button" :disabled="page <= 1" @click="page--">Previous</button>
             <button class="btn btn-small btn-secondary" type="button" :disabled="page >= listing.meta.last_page" @click="page++">Next</button>
           </div>
@@ -401,6 +435,9 @@ function restoreFocus() {
 .academy-panel-heading { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:.8rem; }
 .academy-scope { display:flex; flex-wrap:wrap; gap:.35rem .7rem; color:#4c5876; background:#f7f8fd; padding:.66rem 1.1rem; font-size:.82rem; }
 .academy-scope strong { color:var(--ink); overflow-wrap:anywhere; }
+.academy-list-filters { padding:.8rem 1.1rem; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; }
+.academy-list-filters .field { min-width:0; flex:0 1 15rem; }
+.academy-filter-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
 .academy-empty-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:.55rem .85rem; }
 .academy-table-wrap { overflow:auto; }
 .academy-table { min-width:510px; }
@@ -417,6 +454,7 @@ function restoreFocus() {
 .academy-confirm-copy p { font-size:.91rem; line-height:1.55; margin:0 0 .55rem; }
 @media (max-width:680px) {
   .academy-context { display:grid; }
+  .academy-list-filters .field { flex:1 1 11rem; }
   .academy-year-control { width:min(100%,28rem); }
   .academy-table,.academy-table tbody,.academy-table tr,.academy-table td { display:block; min-width:0; }
   .academy-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }

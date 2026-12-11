@@ -69,6 +69,11 @@ export function numericId(value: AcademicValue | undefined): number | null { ret
 export function academicResource(value: unknown): AcademicResource {
   return typeof value === 'string' && Object.hasOwn(resources, value) ? value as AcademicResource : 'years'
 }
+export function statusesFor(resource: AcademicResource): ReadonlyArray<{value:string;label:string}> {
+  return resource === 'years'
+    ? [{value:'current',label:'Current'}, {value:'planned',label:'Planned'}, {value:'open',label:'Open'}, {value:'closed',label:'Closed'}]
+    : [{value:'active',label:'Active'}, {value:'inactive',label:'Inactive'}]
+}
 export function yearLocked(year?: AcademicRow): boolean {
   return year?.status === 'closed' || year?.status === 'archived'
 }
@@ -170,7 +175,14 @@ export function selectionOptions(field: FieldSpec, draft: Draft, lookups: Lookup
     if (field.key === 'staff_id') return row.is_teaching_eligible === true || row.id === chosen
     return true
   })
-  const options = rows.map(row => ({value:row.id,label:rowLabel(source,row,lookups)}))
+  const options = rows.map(row => {
+    const label = rowLabel(source,row,lookups)
+    const linkedCode = source === 'year-classes' ? lookups.classes?.find(item => item.id === row.class_id)?.code
+      : source === 'class-subjects' ? lookups.subjects?.find(item => item.id === row.subject_id)?.code
+        : undefined
+    const identity = text(linkedCode ?? row.code ?? row.employee_no)
+    return {value:row.id,label:identity && label !== identity ? label + ' · ' + identity : label}
+  })
   if (typeof chosen === 'number' && existing?.[field.key] === chosen && !rows.some(row => row.id === chosen)) {
     options.unshift({value:chosen,label:lookupLabel(lookups,source,chosen)})
   }
