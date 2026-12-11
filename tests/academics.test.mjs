@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { academicResource, gradeRangeError, initialYear, prepareDraft, resources, savePayload, scoreUnits, selectionOptions, yearLocked, yearTransitionPayload } from '../src/features/academics/model.ts'
+import { academicResource, gradeRangeError, initialYear, prepareDraft, resources, savePayload, scoreUnits, selectionOptions, statusesFor, yearLocked, yearTransitionPayload } from '../src/features/academics/model.ts'
 
 test('the view scope is independent of the current-year pointer', () => {
   const years = [{id:1,status:'open'},{id:2,status:'planned'},{id:3,status:'closed'}]
@@ -77,4 +77,20 @@ test('activation always carries the defaults captured for review; closing does n
   assert.deepEqual(yearTransitionPayload('activate',null),{expected_current_year_id:null})
   assert.deepEqual(yearTransitionPayload('activate',7),{expected_current_year_id:7})
   assert.equal(yearTransitionPayload('close',7),undefined)
+})
+
+test('status filters distinguish current academic years from editable catalog statuses', () => {
+  assert.deepEqual(statusesFor('years').map(option => option.value), ['current','planned','open','closed'])
+  assert.deepEqual(statusesFor('classes').map(option => option.value), ['active','inactive'])
+})
+
+test('same-name class options include visible codes to prevent choosing the wrong offering', () => {
+  const yearClassField = resources.sections.fields.find(field => field.key === 'year_class_id')
+  const lookups = {
+    'year-classes': [{id:20,class_id:10},{id:21,class_id:11}],
+    classes: [{id:10,code:'A',name:'Same Name'},{id:11,code:'B',name:'Same Name'}],
+  }
+  assert.deepEqual(selectionOptions(yearClassField,prepareDraft('sections'),lookups), [
+    {value:20,label:'Same Name · A'}, {value:21,label:'Same Name · B'},
+  ])
 })

@@ -11,10 +11,12 @@ export interface AcademicPage {
 export async function academicContext(signal?: AbortSignal) {
   return (await api<Resource<{ current_year_id: number|null }>>(prefix, 'GET', undefined, { signal })).data
 }
-export function listAcademic(resource: LookupResource, options: { yearId?: number|null; staffId?: number; page?: number; perPage?: number; signal?: AbortSignal } = {}) {
+export function listAcademic(resource: LookupResource, options: { yearId?: number|null; staffId?: number; query?: string; status?: string; page?: number; perPage?: number; signal?: AbortSignal } = {}) {
   const params = new URLSearchParams({page:String(options.page ?? 1), per_page:String(options.perPage ?? 15)})
   if (options.yearId != null) params.set('year_id',String(options.yearId))
   if (options.staffId != null) params.set('staff_id',String(options.staffId))
+  if (options.query) params.set('q',options.query)
+  if (options.status) params.set('status',options.status)
   return api<AcademicPage>(`${prefix}/${resource}?${params}`, 'GET', undefined, { signal:options.signal })
 }
 export async function allAcademic(resource: LookupResource, options: { yearId?: number|null; staffId?: number; signal?: AbortSignal } = {}): Promise<AcademicRow[]> {
