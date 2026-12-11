@@ -34,6 +34,8 @@
 .fee-check { display:flex; gap:.5rem; align-items:start; font-weight:700; font-size:.85rem; }
 .fee-check input { inline-size:1rem; block-size:1rem; flex:none; }
 .fee-empty { margin:0; font-size:.86rem; padding:.55rem 0; }
+.fee-compact-list { margin:.2rem 0; padding-inline-start:1rem; }
+.fee-compact-list li { padding:.15rem 0; overflow-wrap:anywhere; }
 .fee-divider { border:0; border-top:1px solid var(--line); margin:.75rem 0; }
 .fee-receipt-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem; overflow-wrap:anywhere; }
 @media(max-width:680px) {

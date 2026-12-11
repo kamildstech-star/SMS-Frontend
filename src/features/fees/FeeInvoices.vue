@@ -8,7 +8,7 @@ import FeeFeedback from './FeeFeedback.vue'
 import FeeSelect from './FeeSelect.vue'
 import FeePager from './FeePager.vue'
 import { feeGet, feeWrite, type FeeOptions, type Invoice, type Filters } from './api'
-import { pkr, safePrintPath, validId } from './model'
+import { pkr, safePdfPath, safePrintPath, validId } from './model'
 import { useFeeList, useRead, useWrite } from './state'
 
 const route=useRoute()
@@ -89,9 +89,11 @@ function applyLate() {
             <div><strong>{{ pkr(detail.value.value.balance_paisa) }}</strong><span>Outstanding</span></div>
           </div>
           <ul class="registry-history"><li v-for="(line,index) in detail.value.value.items" :key="line.id??index"><strong>{{ line.label }}</strong> · {{ pkr(line.amount_paisa) }}</li></ul>
-          <p v-if="detail.value.value.discount_paisa" class="fee-note">Included concession: {{ pkr(detail.value.value.discount_paisa) }}</p>
+          <p v-if="detail.value.value.discount_paisa" class="fee-note">Included fee award: {{ pkr(detail.value.value.discount_paisa) }}</p>
           <div class="fee-actions">
             <a class="btn btn-secondary" :href="safePrintPath('invoice',detail.value.value.id)" target="_blank" rel="noopener">Open printable challan</a>
+            <a class="btn btn-secondary" :href="safePdfPath('invoice',detail.value.value.id)">Download invoice PDF</a>
+            <a class="btn btn-secondary" :href="safePdfPath('challan',detail.value.value.id)">Download challan PDF</a>
             <button v-if="lateAvailable&&!confirmLate" class="btn btn-secondary" type="button" @click="confirmLate=true">Review late fee</button>
           </div>
           <div v-if="confirmLate&&lateAvailable" class="fee-well fee-stack">

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { ApiError, availableError } from '../../services/request'
 import { feeList, type FeePage, type Filters } from './api'
 
@@ -72,4 +73,28 @@ export function useWrite() {
   }
   function clear() { error.value = undefined; success.value = '' }
   return { busy, error, success, run, clear }
+}
+
+export function financeWriteUnconfirmed(error: unknown) {
+  return !(error instanceof ApiError) || error.status === 408 || error.status >= 500
+}
+
+export function protectUnconfirmedFinanceWrite(unconfirmed: () => boolean) {
+  const leaving = () => !unconfirmed() || window.confirm(
+    'The ledger did not confirm the last action. Retry the same request here, or check Payment history and the ledger before posting again. Leave this screen?',
+  )
+  const unloading = (event: BeforeUnloadEvent) => {
+    if (unconfirmed()) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+  }
+  onBeforeRouteLeave(to => to.name === 'login' || leaving())
+  onBeforeRouteUpdate(leaving)
+  // Attach the prompt only during ambiguous writes, so a normal visit can unload freely.
+  const stop = watch(unconfirmed, (pending) => {
+    if (pending) window.addEventListener('beforeunload', unloading)
+    else window.removeEventListener('beforeunload', unloading)
+  }, {immediate:true})
+  onBeforeUnmount(() => { stop(); window.removeEventListener('beforeunload', unloading) })
 }

@@ -1,4 +1,4 @@
-export const MAX_PAISA = 999_999_999_999
+export const MAX_PAISA = 9_000_000_000
 /**
  * Convert a user-entered rupee amount to integer paisa without floating-point rounding.
  * School fees use PKR only; inputs are ungrouped decimal strings.
@@ -32,20 +32,39 @@ export function positivePaisa(input: string, label: string, allowZero = false): 
   return amount
 }
 
-export function allocationPayload(rows: { id: number; entered: string; balance: number }[]) {
-  const allocated = []
+type AmountRow = { id: number; entered: string; balance: number }
+
+function selectedAmounts(rows: AmountRow[], kind: 'payment' | 'refund') {
+  const entries: { id: number; amount_paisa: number }[] = []
   for (const row of rows) {
     if (!row.entered.trim()) continue
     const value = parseRupees(row.entered)
+    if (!Number.isSafeInteger(row.id) || row.id < 1) throw new Error('Choose an existing invoice allocation.')
     if (value === null || value <= 0) throw new Error('Enter a positive PKR amount for each selected invoice.')
-    if (value > row.balance) throw new Error('An allocation exceeds the displayed balance. Refresh invoices before retrying.')
-    allocated.push({ invoice_id: row.id, amount_paisa: value })
+    if (!Number.isSafeInteger(row.balance) || row.balance < 0) throw new Error('The available amount is not known. Refresh before retrying.')
+    if (value > row.balance) throw new Error(kind === 'refund'
+      ? 'A refund amount exceeds the unreserved payment on that invoice. Refresh before retrying.'
+      : 'An allocation exceeds the displayed balance. Refresh invoices before retrying.')
+    entries.push({ id: row.id, amount_paisa: value })
   }
-  if (allocated.length === 0) throw new Error('Allocate the payment to at least one invoice.')
-  if (new Set(allocated.map(row => row.invoice_id)).size !== allocated.length) throw new Error('An invoice can only be allocated once per payment.')
-  const total = allocated.reduce((sum, row) => sum + row.amount_paisa, 0)
+  if (!entries.length) throw new Error(kind === 'refund'
+    ? 'Enter a refund amount for at least one original allocation.'
+    : 'Allocate the payment to at least one invoice.')
+  if (entries.length>25) throw new Error('Select no more than 25 invoices per posting.')
+  if (new Set(entries.map(row => row.id)).size !== entries.length) throw new Error('An invoice can only be allocated once per ' + kind + '.')
+  const total = entries.reduce((sum, row) => sum + row.amount_paisa, 0)
   if (!Number.isSafeInteger(total) || total > MAX_PAISA) throw new Error('The total amount is too large.')
-  return { allocations: allocated.sort((a,b) => a.invoice_id - b.invoice_id), amount_paisa: total }
+  return { entries: entries.sort((a,b) => a.id - b.id), amount_paisa: total }
+}
+
+export function allocationPayload(rows: AmountRow[]) {
+  const selected = selectedAmounts(rows, 'payment')
+  return { allocations: selected.entries.map(row => ({ invoice_id: row.id, amount_paisa: row.amount_paisa })), amount_paisa: selected.amount_paisa }
+}
+
+export function refundAllocationPayload(rows: AmountRow[]) {
+  const selected = selectedAmounts(rows, 'refund')
+  return { allocations: selected.entries.map(row => ({ allocation_id: row.id, amount_paisa: row.amount_paisa })), amount_paisa: selected.amount_paisa }
 }
 
 /** The same approved payload keeps its UUID if the server's response is lost. */
@@ -70,6 +89,14 @@ export function safePrintPath(kind: 'invoice' | 'payment', id: number): string {
   return kind === 'invoice'
     ? '/api/v1/fee-invoices/' + id + '/challan'
     : '/api/v1/fee-payments/' + id + '/receipt'
+}
+
+export function safePdfPath(kind: 'invoice' | 'challan' | 'receipt', id: number): string {
+  if (!Number.isSafeInteger(id) || id < 1) throw new TypeError('Invalid finance record.')
+  if (kind === 'invoice') return '/api/v1/fee-invoices/' + id + '/pdf'
+  if (kind === 'challan') return safePrintPath('invoice', id) + '/pdf'
+  if (kind === 'receipt') return safePrintPath('payment', id) + '/pdf'
+  throw new TypeError('Invalid document kind.')
 }
 
 export function labelOf(value: string) {

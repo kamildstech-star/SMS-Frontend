@@ -9,8 +9,8 @@ import FeePager from './FeePager.vue'
 import FeeStudentPicker from './FeeStudentPicker.vue'
 import FeeShifts from './FeeShifts.vue'
 import { feeWrite, type FeePayment, type FeeStudent, type Invoice } from './api'
-import { allocationPayload, parseRupees, pkr, retryKey, rupeeInput, safePrintPath } from './model'
-import { useFeeList, useWrite } from './state'
+import { allocationPayload, parseRupees, pkr, retryKey, rupeeInput, safePdfPath, safePrintPath } from './model'
+import { financeWriteUnconfirmed, protectUnconfirmedFinanceWrite, useFeeList, useWrite } from './state'
 
 const session=useSession()
 const canCollect=computed(()=>session.can('fees.collect'))
@@ -26,6 +26,8 @@ const receipt=ref<FeePayment>()
 const form=useWrite()
 const review=useWrite()
 const retry=retryKey(()=>crypto.randomUUID())
+const unconfirmed=ref(false)
+protectUnconfirmedFinanceWrite(()=>unconfirmed.value||form.busy.value)
 const candidate=ref<{
  student_id:number;
  method:'cash'|'bank';
@@ -38,8 +40,10 @@ function setAmount(invoice:Invoice,value:string) {
   if(value.trim()==='') delete rows.value[invoice.id]
   else rows.value[invoice.id]={ invoice, value }
 }
+watch([method,channel,bankRef],()=>{confirmed.value=false},{flush:'sync'})
 watch(student,()=>{
  rows.value={}; receipt.value=undefined; candidate.value=undefined; retry.clear(); form.clear(); review.clear()
+ channel.value=''; bankRef.value=''; confirmed.value=false
  unbilled.first()
 })
 function prepare() {
@@ -59,7 +63,13 @@ function post() {
   const payload=candidate.value
   if(!payload) return
   void form.run(async()=>{
-    receipt.value=await feeWrite<FeePayment>('/fee-payments',{...payload,client_key:retry.for(payload)})
+    try {
+      receipt.value=await feeWrite<FeePayment>('/fee-payments',{...payload,client_key:retry.for(payload)})
+    } catch (error) {
+      if (financeWriteUnconfirmed(error)) unconfirmed.value=true
+      throw error
+    }
+    unconfirmed.value=false
     candidate.value=undefined; rows.value={}; channel.value=''; bankRef.value=''; confirmed.value=false; retry.clear()
     void unbilled.load()
     return 'Payment recorded.'
@@ -79,6 +89,7 @@ const locked=computed(()=>Boolean(candidate.value)||form.busy.value)
         <div v-if="receipt" class="fee-well fee-receipt-banner">
           <strong>Receipt {{ receipt.receipt_no }} · {{ pkr(receipt.amount_paisa) }}</strong>
           <a class="btn btn-secondary" :href="safePrintPath('payment',receipt.id)" target="_blank" rel="noopener">Print receipt</a>
+          <a class="btn btn-secondary" :href="safePdfPath('receipt',receipt.id)">Download receipt PDF</a>
         </div>
         <FeeStudentPicker v-model="student" id="collect-student" :disabled="locked" />
         <form v-if="student" class="fee-stack" @submit.prevent="prepare">
@@ -104,8 +115,8 @@ const locked=computed(()=>Boolean(candidate.value)||form.busy.value)
             <FeeSelect id="payment-method" v-model="method" label="Payment method" :options="[{value:'cash',label:'Cash'},...(canBank?[{value:'bank',label:'Verified bank entry'}]:[])]" required :disabled="locked" />
             <p v-if="method==='cash'" class="fee-note">An open cash shift for today is required.</p>
             <template v-if="method==='bank'">
-              <RegistryField id="payment-bank-channel" v-model="channel" label="Bank channel" field="bank_channel" :max="100" required :readonly="locked" />
-              <RegistryField id="payment-bank-reference" v-model="bankRef" label="Verified bank reference" field="bank_reference" :max="100" required :readonly="locked" />
+              <RegistryField id="payment-bank-channel" v-model="channel" label="Bank channel" field="bank_channel" :max="50" required :readonly="locked" />
+              <RegistryField id="payment-bank-reference" v-model="bankRef" label="Verified bank reference" field="bank_reference" :max="80" required :readonly="locked" />
               <label class="fee-wide fee-check"><input v-model="confirmed" type="checkbox" :disabled="locked" required /> I matched this payment to a verified bank entry. This does not initiate any transfer.</label>
             </template>
             <div class="fee-wide"><button class="btn btn-primary" type="submit" :disabled="!count||locked">Review payment</button></div>
@@ -113,12 +124,18 @@ const locked=computed(()=>Boolean(candidate.value)||form.busy.value)
         </form>
       </template>
     </section>
-    <RegistryDialog :open="Boolean(candidate)" title="Confirm fee collection" :busy="form.busy.value" @close="candidate=undefined">
+    <RegistryDialog :open="Boolean(candidate)" title="Confirm fee collection"  :busy="form.busy.value||unconfirmed" @close="candidate=undefined">
       <div v-if="candidate" class="fee-stack">
         <FeeFeedback :error="form.error.value" />
         <p>Record <strong>{{ pkr(candidate.amount_paisa) }}</strong> received by {{ candidate.method==='cash'?'cash':'verified bank entry' }} from <strong>{{ student?.name }}</strong>?</p>
-        <p class="fee-note">{{ candidate.allocations.length }} invoice allocations. If the network interrupts this request, retry this exact confirmation to avoid recording it twice. If you leave or reload this screen, check Payment history before creating another payment.</p>
-        <div><button class="btn btn-primary" type="button" :disabled="form.busy.value" @click="post">{{ form.busy.value?'Recording…':'Confirm and record payment' }}</button></div>
+        <ul class="registry-history" aria-label="Invoices to pay">
+          <li v-for="line in candidate.allocations" :key="line.invoice_id">
+            {{ rows[line.invoice_id]?.invoice.invoice_no }} · {{ rows[line.invoice_id]?.invoice.month }} · {{ pkr(line.amount_paisa) }}
+          </li>
+        </ul>
+        <p v-if="unconfirmed" role="alert" class="fee-note"><strong>Payment status not confirmed.</strong> Retry this exact allocation on this screen. If you leave or reload, check Payment history before creating another payment.</p>
+        <p v-else class="fee-note">This records funds already received. Check the selected invoices and amounts before posting.</p>
+        <div><button class="btn btn-primary" type="button" :disabled="form.busy.value" @click="post">{{ form.busy.value?'Recording…':unconfirmed?'Retry the same payment':'Confirm and record payment' }}</button></div>
       </div>
     </RegistryDialog>
   </div>
