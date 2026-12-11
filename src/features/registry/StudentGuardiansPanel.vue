@@ -28,6 +28,7 @@ function open(action:NonNullable<typeof modal.value>,row?:GuardianLink) {
   Object.assign(draft,{relationship:row?.relationship || '',notes:row?.notes || '',is_primary:row?.is_primary || false,can_pick_up:row?.can_pick_up || false,method:'school_record',reason:''})
   error.value=undefined; modal.value=action
 }
+const canSetPickup=computed(() => canManage.value && canVerify.value && modal.value === 'edit' && selected.value?.verification_status === 'verified')
 const title=computed(() => ({link:'Link guardian',edit:'Edit relationship',verify:'Verify relationship',revoke:'Revoke verification'}[modal.value || 'link']))
 async function submit(event:SubmitEvent) {
   const mode=modal.value, link=selected.value
@@ -45,7 +46,7 @@ async function submit(event:SubmitEvent) {
     } else {
       await saveGuardianLink(props.student.id,{
         ...(mode === 'link' ? {guardian_id:picked.value!.id} : {}),relationship:draft.relationship.trim(),notes:draft.notes.trim() || null,
-        is_primary:draft.is_primary,can_pick_up:draft.can_pick_up,
+        ...(selected.value?.verification_status === 'revoked' ? {} : {is_primary:draft.is_primary}),...(canSetPickup.value ? {can_pick_up:draft.can_pick_up} : {}),
       },link?.id)
       note.value=mode === 'link' ? 'Guardian linked. Verification is separate.' : 'Relationship updated.'
     }
@@ -71,7 +72,7 @@ async function submit(event:SubmitEvent) {
         <tbody><tr v-for="link in student.guardians" :key="link.id">
           <td><strong>{{ link.guardian_name }}</strong></td><td>{{ link.relationship }}</td>
           <td><span class="pill registry-state" :class="link.verification_status === 'verified' ? 'pill-active':'pill-muted'">{{ statusName(link.verification_status) }}</span><p v-if="link.verified_at && link.verification_status==='verified'" class="registry-note">{{ dateLabel(link.verified_at) }}</p></td>
-          <td><div class="registry-tags"><span v-if="link.is_primary" class="registry-tag">Primary contact</span><span v-if="link.can_pick_up" class="registry-tag">Pickup allowed</span><span v-if="!link.is_primary && !link.can_pick_up" class="registry-muted">None</span></div></td>
+          <td><div class="registry-tags"><span v-if="link.is_primary" class="registry-tag">Primary contact</span><span v-if="link.verification_status === 'verified' && link.can_pick_up" class="registry-tag">Pickup allowed</span><span v-if="!link.is_primary && (link.verification_status !== 'verified' || !link.can_pick_up)" class="registry-muted">None</span></div></td>
           <td v-if="canManage || canVerify"><div class="registry-actions">
             <button v-if="canManage" type="button" class="btn btn-small btn-secondary" :aria-label="'Edit relationship with '+link.guardian_name" @click="open('edit',link)">Edit</button>
             <button v-if="canVerify && link.verification_status !== 'verified'" type="button" class="btn btn-small btn-secondary" :aria-label="'Verify '+link.guardian_name" @click="open('verify',link)">Verify</button>
@@ -90,8 +91,9 @@ async function submit(event:SubmitEvent) {
         <p v-if="picked" class="registry-pinned">{{ picked.name }} <button type="button" class="text-link ml-2" @click="picked=undefined">Choose another</button></p>
         <template v-if="modal === 'edit' || picked">
           <RegistryField v-model="draft.relationship" id="student-guardian-relationship" label="Relationship" field="relationship" required :max="48" :error="error" />
-          <label class="check-label"><input v-model="draft.is_primary" type="checkbox" />Primary contact</label>
-          <label class="check-label"><input v-model="draft.can_pick_up" type="checkbox" />Pickup allowed</label>
+          <label v-if="selected?.verification_status !== 'revoked'" class="check-label"><input v-model="draft.is_primary" type="checkbox" />Primary contact</label>
+          <label v-if="canSetPickup" class="check-label"><input v-model="draft.can_pick_up" type="checkbox" />Pickup allowed</label>
+          <p v-else-if="modal === 'link' || selected?.verification_status !== 'verified'" class="registry-note">Pickup can only be authorized for a verified relationship, by authorized staff.</p>
           <RegistryField v-model="draft.notes" id="student-guardian-notes" label="Notes" field="notes" type="textarea" :max="1000" :error="error" />
         </template>
       </template>

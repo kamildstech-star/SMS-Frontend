@@ -1,4 +1,9 @@
 export type Tab = 'personal' | 'guardians' | 'enrollment' | 'documents'
+export const documentLabels = {
+  identity:'Identity',address:'Address',prior_school:'Prior school',consent:'Consent',other:'Other',
+} as const
+export type DocumentKind = keyof typeof documentLabels
+
 export type ApplicationState = 'draft'|'submitted'|'in_review'|'approved'|'rejected'
 export type StudentState = 'inactive'|'active'|'withdrawn'|'graduated'
 export interface ScopeDraft { year_id:number|null; year_class_id:number|null; section_id:number|null; starts_on:string }
@@ -14,7 +19,7 @@ export interface GuardianLink { id:number; student_id:number; guardian_id:number
 export interface Student { id:number; admission_no:string; name:string; date_of_birth:string; status:StudentState; contact_phone:string|null; email:string|null; address:string|null; notes:string|null; current_placement:Placement|null }
 export interface StudentDetail extends Student { enrollments:Enrollment[]; guardians?:GuardianLink[]; status_history:StatusEvent[] }
 export interface Enquiry { id:number; reference:string; student_name:string; contact_name:string; contact_phone:string; notes:string|null; status:'open'|'closed' }
-export interface Application { id:number; reference:string; status:ApplicationState; version:number; student_id:number|null; name:string; date_of_birth:string; contact_name:string|null; contact_phone:string|null; notes:string|null; enquiry_id:number|null; decision_reason:string|null; year_id:number; year_class_id:number; section_id:number; starts_on:string; year_name?:string; year_status?:string; class_name?:string; section_name?:string; guardians?:{guardian_id:number;guardian_name?:string;relationship:string}[] }
+export interface Application { id:number; reference:string; status:ApplicationState; version:number; student_id:number|null; name:string; date_of_birth:string; contact_name:string|null; contact_phone:string|null; notes:string|null; enquiry_id:number|null; decision_reason:string|null; year_id:number; year_class_id:number; section_id:number; starts_on:string; year_name?:string; year_status?:string; class_name?:string; section_name?:string; required_document_kinds:DocumentKind[]; missing_document_kinds:DocumentKind[]|null; guardians?:{guardian_id:number;guardian_name?:string;relationship:string}[] }
 export interface Guardian { id:number; name:string; phone:string|null; email:string|null; address:string|null; notes:string|null }
 export interface AdmissionSummary { open_enquiries:number; draft:number; submitted:number; in_review:number; approved:number; rejected:number }
 
@@ -63,8 +68,15 @@ export function safeFileName(value:string):string {
   const name = value.split(/[/\\]/).at(-1)?.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,180)
   return name || 'school-document'
 }
-export function applicationAction(status:ApplicationState, action:'submit'|'review'|'approve'|'reject'):boolean {
+export function applicationAction(status:ApplicationState, action:'submit'|'review'|'approve'|'reject', yearStatus?:string):boolean {
+  if (yearStatus === 'closed') return false
   return (status === 'draft' && action === 'submit') || (status === 'submitted' && action === 'review') || (status === 'in_review' && (action === 'approve' || action === 'reject'))
+}
+export function canAddEnrollment(status:StudentState):boolean {
+  return status !== 'graduated'
+}
+export function canExitEnrollment(enrollment:Enrollment, history:Enrollment[]):boolean {
+  return !history.some(other => other.id !== enrollment.id && other.starts_on >= enrollment.starts_on)
 }
 export function personalDraft(student?:Partial<Student>) {
   return {
@@ -78,11 +90,11 @@ export function personalPayload(draft:ReturnType<typeof personalDraft>) {
     email:draft.email.trim() || null,address:draft.address.trim() || null,notes:draft.notes.trim() || null,
   }
 }
-export function nextDate(input:string):string|undefined {
+export function nextDate(input:string, days=1):string|undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) return undefined
   const value = new Date(input+'T00:00:00Z')
   if (Number.isNaN(value.getTime())) return undefined
-  value.setUTCDate(value.getUTCDate()+1)
+  value.setUTCDate(value.getUTCDate()+days)
   return value.toISOString().slice(0,10)
 }
 export interface ImportRowError { row:number; errors:Record<string,string[]> }

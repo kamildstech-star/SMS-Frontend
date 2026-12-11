@@ -4,7 +4,7 @@ import { useSession } from '../../stores/session'
 import type { Capability } from '../../services/contracts'
 import Alert from '../../components/Alert.vue'
 import { schoolOptions, writeRecord } from './api'
-import { completeScope, dateLabel, nextDate, scopeDraft, statusName } from './model'
+import { canAddEnrollment, canExitEnrollment, completeScope, dateLabel, nextDate, scopeDraft, statusName } from './model'
 import type { Enrollment, Options, Placement, StudentDetail } from './model'
 import RegistryDialog from './RegistryDialog.vue'
 import RegistryError from './RegistryError.vue'
@@ -40,6 +40,7 @@ function openPlacement(enrollment:Enrollment) {
 function hasPermission(action:Action) { return session.can(actions[action].perm) }
 function canOperate(enrollment:Enrollment,action:Action) {
   return hasPermission(action) && !!openPlacement(enrollment) && enrollment.year_status !== 'closed'
+    && (action === 'transfers' || canExitEnrollment(enrollment,props.student.enrollments))
 }
 async function options() {
   optionRequest?.abort()
@@ -87,7 +88,7 @@ async function submit(event:SubmitEvent) {
   <section class="panel" aria-labelledby="enrollment-title">
     <div class="panel-heading registry-actions">
       <div class="mr-auto"><h2 id="enrollment-title">Enrollment history</h2><p>Placements and transfers are tied to their original academic years.</p></div>
-      <button v-if="hasPermission('enrollments') && !['withdrawn','graduated'].includes(student.status)" class="btn btn-primary" type="button" @click="open('enrollments')">Add enrollment</button>
+      <button v-if="hasPermission('enrollments') && canAddEnrollment(student.status)" class="btn btn-primary" type="button" @click="open('enrollments')">Add enrollment</button>
     </div>
     <div v-if="!student.enrollments?.length" class="empty-state compact"><h3>No enrollments yet</h3><p>Create an enrollment when the student is ready to join a class and section.</p></div>
     <div v-else class="panel-content registry-section">

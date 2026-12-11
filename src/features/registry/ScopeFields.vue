@@ -3,13 +3,14 @@ import { computed } from 'vue'
 import Field from '../../components/Field.vue'
 import { fieldError } from '../../services/request'
 import RegistryField from './RegistryField.vue'
-import { dateLabel, positiveInt, schoolChoices, setOffering, setYear, statusName } from './model'
+import { dateLabel, nextDate, positiveInt, schoolChoices, setOffering, setYear, statusName } from './model'
 import type { Options, ScopeDraft } from './model'
 const props = defineProps<{ options:Options; prefix:string; error?:unknown; pinned?:boolean; minDate?:string; transfer?:boolean; disabled?:boolean }>()
 const model = defineModel<ScopeDraft>({required:true})
 const choices = computed(() => schoolChoices(props.options,model.value))
 const selected = computed(() => props.options.years.find(y => y.id === model.value.year_id))
 const dateMin = computed(() => props.minDate || selected.value?.starts_on)
+const dateMax = computed(() => selected.value ? nextDate(selected.value.ends_on,-1) : undefined)
 function changeYear(event:Event) { model.value = setYear(model.value,positiveInt((event.target as HTMLSelectElement).value)) }
 function changeOffering(event:Event) { model.value = setOffering(model.value,positiveInt((event.target as HTMLSelectElement).value)) }
 function changeSection(event:Event) { model.value = {...model.value,section_id:positiveInt((event.target as HTMLSelectElement).value)} }
@@ -38,7 +39,7 @@ function changeDate(date:string) { model.value = {...model.value,starts_on:date}
           <option v-for="s in choices.sections" :key="s.id" :value="s.id">{{ s.name }}</option>
         </select>
       </Field>
-      <RegistryField :model-value="model.starts_on" @update:model-value="changeDate" :label="transfer ? 'Effective date' : 'Starts on'" :id="prefix+'-starts'" field="starts_on" required type="date" :min="dateMin" :error="error" :hint="selected ? 'Use a date in '+selected.name+' (ends before '+dateLabel(selected.ends_on)+').' : undefined" />
+      <RegistryField :model-value="model.starts_on" @update:model-value="changeDate" :label="transfer ? 'Effective date' : 'Starts on'" :id="prefix+'-starts'" field="starts_on" required type="date" :min="dateMin" :max-date="dateMax" :error="error" :hint="selected ? 'Use a date in '+selected.name+' (ends before '+dateLabel(selected.ends_on)+').' : undefined" />
     </div>
   </fieldset>
 </template>

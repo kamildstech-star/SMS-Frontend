@@ -68,7 +68,9 @@ async function commit() {
   } catch (failure) {
     error.value=failure
     // Keep the same request key if delivery was uncertain. No automatic retry.
-    if (failure instanceof ApiError && (failure.status === 422 || failure.status === 409)) dialog.value=false
+    if (failure instanceof ApiError && (failure.status === 422 || failure.status === 409)) {
+      preview.value=undefined; key.value=''; dialog.value=false
+    }
   } finally { committing.value=false }
 }
 async function loadSchool() {

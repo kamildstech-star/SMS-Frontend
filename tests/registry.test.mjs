@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { completeScope, scopeDraft, setYear, setOffering, schoolChoices, statusName, groupImportErrors, profileTab, positiveInt, applicationAction, dateLabel, nextDate, safeFileName, personalDraft, personalPayload } from '../src/features/registry/model.ts'
+import { completeScope, scopeDraft, setYear, setOffering, schoolChoices, statusName, groupImportErrors, profileTab, positiveInt, applicationAction, dateLabel, nextDate, safeFileName, personalDraft, personalPayload, canAddEnrollment, canExitEnrollment } from '../src/features/registry/model.ts'
 
 test('selecting a new academic year invalidates a previous offering, section and effective date', () => {
   const old = {year_id:7,year_class_id:23,section_id:81,starts_on:'2027-09-04'}
@@ -25,11 +25,22 @@ test('actor routing preserves explicit action states without treating draft, rev
   assert.equal(applicationAction('submitted','review'),true)
   assert.equal(applicationAction('submitted','reject'),false)
   assert.equal(applicationAction('in_review','approve'),true)
+  assert.equal(applicationAction('in_review','reject','closed'),false)
+  assert.equal(applicationAction('in_review','reject','open'),true)
   assert.equal(applicationAction('approved','approve'),false)
   assert.equal(statusName('in_review'),'In review')
   assert.equal(profileTab('fees'),'personal')
   assert.equal(profileTab('documents'),'documents')
   for (const invalid of ['0','1e3','x1','/abc',9007199254740992,null]) assert.equal(positiveInt(invalid),null)
+})
+
+test('a withdrawn student can enroll later, but lifecycle actions on an earlier year are read-only when later enrollment exists', () => {
+  assert.equal(canAddEnrollment('withdrawn'),true)
+  assert.equal(canAddEnrollment('graduated'),false)
+  const previous={id:1,starts_on:'2025-08-10',status:'active'}
+  const current={id:2,starts_on:'2026-08-01',status:'withdrawn'}
+  assert.equal(canExitEnrollment(previous,[current,previous]),false)
+  assert.equal(canExitEnrollment(current,[current,previous]),true)
 })
 
 test('constructs a new personal input without changing admission number, academic context or status', () => {
@@ -45,6 +56,7 @@ test('sorts CSV row errors and never creates prototype or global keys', () => {
 test('displays school-local date portions without browser time zone drift and sanitizes a downloaded base name', () => {
   assert.equal(dateLabel('2028-08-01T01:00:00+05:00'),'1 Aug 2028')
   assert.equal(nextDate('2028-02-29'),'2028-03-01')
+  assert.equal(nextDate('2028-03-01',-1),'2028-02-29')
   assert.equal(safeFileName('../inner/fictional.pdf'),'fictional.pdf')
   assert.equal(safeFileName(''),'school-document')
 })

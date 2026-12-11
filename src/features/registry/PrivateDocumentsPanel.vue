@@ -5,14 +5,15 @@ import Alert from '../../components/Alert.vue'
 import Field from '../../components/Field.vue'
 import { api, fieldError } from '../../services/request'
 import { address, registryPage, writeRecord } from './api'
-import { dateLabel, safeFileName } from './model'
+import { dateLabel, documentLabels, safeFileName } from './model'
 import RegistryError from './RegistryError.vue'
 import RegistryPager from './RegistryPager.vue'
 import RegistryDialog from './RegistryDialog.vue'
 import { usePage } from './usePage'
 const props=defineProps<{owner:'students'|'admissions';recordId:number;readOnly?:boolean}>()
 interface DocumentRecord {id:number; kind:string; filename:string; mime_type:string; size_bytes:number; created_at:string}
-const kinds:Record<string,string>={identity:'Identity',address:'Address',prior_school:'Prior school',consent:'Consent',other:'Other'}
+const emit=defineEmits<{uploaded:[]}>()
+const kinds:Record<string,string>=documentLabels
 const session=useSession()
 const path=computed(() => '/'+props.owner+'/'+props.recordId+'/documents')
 const canUpload=computed(() => !props.readOnly && session.can('documents.view') && session.can('documents.manage') && session.can(props.owner === 'admissions' ? 'admissions.manage' : 'students.update'))
@@ -45,6 +46,7 @@ async function upload() {
     const body=new FormData(); body.set('file',selected); body.set('kind',kind.value)
     await writeRecord<DocumentRecord>(path.value,body)
     dialog.value=false; file.value=undefined; note.value='Private document uploaded.'
+    emit('uploaded')
     first()
   } catch (failure) { saveError.value=failure }
   finally { saving.value=false }

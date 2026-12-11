@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, shallowRef } from 'vue'
+import { nextTick, onBeforeUnmount, reactive, ref, shallowRef } from 'vue'
 import { useSession } from '../../stores/session'
 import PageHeading from '../../components/PageHeading.vue'
 import Alert from '../../components/Alert.vue'
@@ -22,26 +22,32 @@ const open=ref(false); const viewing=ref(false); const selected=ref<number>()
 const draft=reactive({name:'',phone:'',email:'',address:'',notes:''})
 const detail=shallowRef<GuardianDetail>(); const detailBusy=ref(false); const formError=shallowRef<unknown>()
 const saving=ref(false); const notice=ref('')
+let detailRequest:AbortController|undefined
+function close() { detailRequest?.abort(); detailBusy.value = false; open.value = false }
+onBeforeUnmount(() => detailRequest?.abort())
 function fill(row?:Guardian) {
   for (const key of Object.keys(draft) as (keyof typeof draft)[]) draft[key] = row?.[key] ?? ''
 }
 async function show(row?:Guardian,view=false) {
+  detailRequest?.abort()
   selected.value = row?.id; viewing.value = view; detail.value = undefined; fill(row); formError.value = undefined; open.value = true
+  detailBusy.value = !!row
   if (!row) return
-  detailBusy.value = true
+  const request = new AbortController()
+  detailRequest = request
   try {
-    const loaded = await readRecord<GuardianDetail>('/guardians/'+row.id)
-    if (selected.value === row.id && open.value) { detail.value = loaded; fill(loaded) }
-  } catch (failure) { if (selected.value === row.id && open.value) formError.value = failure }
-  finally { if (selected.value === row.id) detailBusy.value = false }
+    const loaded = await readRecord<GuardianDetail>('/guardians/'+row.id,request.signal)
+    if (!request.signal.aborted) { detail.value = loaded; fill(loaded) }
+  } catch (failure) { if (!request.signal.aborted) formError.value = failure }
+  finally { if (!request.signal.aborted) detailBusy.value = false }
 }
 async function save(event:SubmitEvent) {
-  if (!session.can('guardians.manage') || saving.value || detailBusy.value || viewing.value) return
+  if (!session.can('guardians.manage') || saving.value || detailBusy.value || viewing.value || (selected.value && !detail.value)) return
   const form = event.currentTarget as HTMLFormElement
   saving.value = true; formError.value = undefined
   try {
     await saveGuardian({name:draft.name.trim(),phone:draft.phone.trim() || null,email:draft.email.trim() || null,address:draft.address.trim() || null,notes:draft.notes.trim() || null},selected.value)
-    open.value = false; notice.value = 'Guardian saved. Link this guardian from each student’s profile.'
+    close(); notice.value = 'Guardian saved. Link this guardian from each student’s profile.'
     await reload()
   } catch (failure) {
     formError.value = failure
@@ -76,9 +82,13 @@ async function save(event:SubmitEvent) {
       <RegistryPager :page="page" :last="data.meta.last_page" :total="data.meta.total" @page="page=$event" />
     </template>
   </section>
-  <RegistryDialog :open="open" :title="viewing ? 'Guardian details' : selected ? 'Edit guardian' : 'Add guardian'" :busy="saving" @close="open=false">
+  <RegistryDialog :open="open" :title="viewing ? 'Guardian details' : selected ? 'Edit guardian' : 'Add guardian'" :busy="saving" @close="close">
     <RegistryError :error="formError" fallback="The guardian record could not be loaded or saved." />
     <p v-if="detailBusy" role="status">Loading guardian details…</p>
+    <div v-else-if="selected && !detail" class="form-actions">
+      <button class="btn btn-secondary" type="button" @click="close">Cancel</button>
+      <button class="btn btn-primary" type="button" @click="show({id:selected,...draft},viewing)">Retry loading details</button>
+    </div>
     <template v-else-if="viewing">
       <dl v-if="detail" class="registry-facts">
         <div v-for="([label,value]) in [['Name',detail.name],['Phone',detail.phone],['Email',detail.email],['Address',detail.address],['Notes',detail.notes]]" :key="label">
@@ -105,7 +115,7 @@ async function save(event:SubmitEvent) {
       </div>
       <RegistryField v-model="draft.address" id="guardian-address" label="Address" field="address" type="textarea" :max="500" :error="formError" />
       <RegistryField v-model="draft.notes" id="guardian-notes" label="Notes" field="notes" type="textarea" :max="1000" :error="formError" />
-      <div class="form-actions"><button type="button" class="btn btn-secondary" :disabled="saving" @click="open=false">Cancel</button><button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save guardian' }}</button></div>
+      <div class="form-actions"><button type="button" class="btn btn-secondary" :disabled="saving" @click="close">Cancel</button><button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save guardian' }}</button></div>
     </form>
   </RegistryDialog>
 </template>

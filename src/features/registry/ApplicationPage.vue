@@ -3,11 +3,11 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch }
 import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '../../stores/session'
 import type { Capability } from '../../services/contracts'
-import { ApiError } from '../../services/request'
+import { ApiError, fieldError } from '../../services/request'
 import Alert from '../../components/Alert.vue'
 import PageHeading from '../../components/PageHeading.vue'
 import { application, schoolOptions, saveApplication, writeRecord } from './api'
-import { applicationAction, completeScope, dateLabel, positiveInt, scopeDraft, statusName } from './model'
+import { applicationAction, completeScope, dateLabel, documentLabels, positiveInt, scopeDraft, statusName } from './model'
 import type { Application, Guardian, Options } from './model'
 import RegistryField from './RegistryField.vue'
 import ScopeFields from './ScopeFields.vue'
@@ -37,6 +37,7 @@ const loadingOptions = ref(false)
 const saving = ref(false)
 const processing = ref(false)
 const notice = ref('')
+const noticeRecordId = ref<number>()
 const dialog = ref<Action>()
 const reason = ref('')
 const allowed = computed(() => session.can('admissions.manage') && (id.value === null || (row.value?.status === 'draft' && row.value.year_status !== 'closed')))
@@ -47,6 +48,24 @@ const dirty = ref(false)
 const declaration = ref<{guardian_id:number;guardian_name:string;relationship:string}[]>([])
 let request:AbortController|undefined
 let optionsRequest:AbortController|undefined
+let checklistRequest:AbortController|undefined
+const checklistError = shallowRef<unknown>()
+const requiredKinds = computed(() => row.value?.required_document_kinds ?? [])
+const missingKinds = computed(() => row.value?.missing_document_kinds ?? null)
+async function reloadChecklist() {
+  const original = row.value
+  if (!original) return
+  checklistRequest?.abort()
+  const next = new AbortController()
+  checklistRequest = next; checklistError.value = undefined
+  try {
+    const current = await application(original.id,next.signal)
+    if (!next.signal.aborted && row.value?.id === current.id) {
+      // Update the checklist without replacing a draft or accepting another staff member's version.
+      row.value = {...row.value,required_document_kinds:current.required_document_kinds,missing_document_kinds:current.missing_document_kinds}
+    }
+  } catch (failure) { if (!next.signal.aborted) checklistError.value = failure }
+}
 
 function fill(item?:Application) {
   for (const key of ['name','date_of_birth','contact_name','contact_phone','notes'] as const) draft[key] = item?.[key] || ''
@@ -78,8 +97,15 @@ async function load() {
   } catch (failure) { if (!next.signal.aborted) loadError.value = failure }
   finally { if (!next.signal.aborted) loading.value = false }
 }
-watch(id,load,{immediate:true})
-onBeforeUnmount(() => { request?.abort(); optionsRequest?.abort() })
+watch(id,() => {
+  checklistRequest?.abort()
+  checklistError.value = undefined
+  dialog.value = undefined
+  actionError.value = undefined
+  if (id.value !== noticeRecordId.value) notice.value = ''
+  void load()
+},{immediate:true})
+onBeforeUnmount(() => { request?.abort(); optionsRequest?.abort(); checklistRequest?.abort() })
 function addGuardian(g:Guardian) {
   if (!canDeclare.value || declaration.value.some(link => link.guardian_id === g.id)) return
   declaration.value.push({guardian_id:g.id,guardian_name:g.name,relationship:''})
@@ -99,7 +125,7 @@ async function save(event:SubmitEvent) {
       ...(article ? {expected_version:article.version} : {enquiry_id:positiveInt(route.query.enquiry)}),
     },key ?? undefined)
     if (id.value !== key) return
-    row.value = saved; fill(saved); notice.value = 'Application saved.'
+    row.value = saved; fill(saved); noticeRecordId.value = saved.id; notice.value = 'Application saved.'
     if (key === null) await router.replace({name:'admission-detail',params:{id:saved.id}})
   } catch (failure) {
     if (id.value !== key) return
@@ -108,7 +134,7 @@ async function save(event:SubmitEvent) {
     form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   } finally { saving.value = false }
 }
-const actions = computed(() => (Object.keys(copy) as Action[]).filter(action => !!row.value && applicationAction(row.value.status,action) && (row.value.year_status !== 'closed' || action === 'reject') && session.can(copy[action].permission)))
+const actions = computed(() => (Object.keys(copy) as Action[]).filter(action => !!row.value && applicationAction(row.value.status,action,row.value.year_status) && session.can(copy[action].permission)))
 function open(action:Action) {
   if (!actions.value.includes(action) || saving.value || dirty.value) return
   reason.value = ''; actionError.value = undefined; dialog.value = action
@@ -122,8 +148,13 @@ async function runAction() {
       expected_version:original.version, ...(action === 'reject' ? {reason:reason.value.trim()} : {}),
     })
     if (id.value !== original.id) return
-    row.value = updated; fill(updated); dialog.value = undefined; notice.value = 'Application '+statusName(updated.status).toLowerCase()+'.'
-  } catch (failure) { if (id.value === original.id) actionError.value = failure }
+    row.value = updated; fill(updated); dialog.value = undefined; noticeRecordId.value = updated.id; notice.value = 'Application '+statusName(updated.status).toLowerCase()+'.'
+  } catch (failure) {
+    if (id.value === original.id) {
+      actionError.value = failure
+      if (fieldError(failure,'documents')) void reloadChecklist()
+    }
+  }
   finally { processing.value = false }
 }
 const facts = computed<Array<[string,string|null|undefined]>>(() => row.value ? [
@@ -181,7 +212,17 @@ const facts = computed<Array<[string,string|null|undefined]>>(() => row.value ? 
       </div>
       <dl v-else class="panel-content registry-facts"><div v-for="([label,value]) in facts" :key="label"><dt>{{ label }}</dt><dd>{{ value || 'Not recorded' }}</dd></div></dl>
     </section>
-    <PrivateDocumentsPanel v-if="row && session.can('documents.view')" class="mt-4" owner="admissions" :record-id="row.id" :read-only="row.status === 'approved' || row.status === 'rejected' || row.year_status === 'closed'" />
+    <section v-if="row && requiredKinds.length && !['approved','rejected'].includes(row.status)" class="panel mt-4" aria-labelledby="admission-checklist-title">
+      <header class="panel-heading"><h2 id="admission-checklist-title">Required admission documents</h2><p>Required attachments must be present before submission and approval.</p></header>
+      <div class="panel-content">
+        <RegistryError :error="checklistError" fallback="Document checklist could not be refreshed." retry @retry="reloadChecklist" />
+        <ul class="registry-tags mt-2" aria-live="polite">
+          <li v-for="kind in requiredKinds" :key="kind" class="registry-tag">{{ documentLabels[kind] }}<template v-if="missingKinds">: {{ missingKinds.includes(kind) ? 'Missing' : 'On file' }}</template></li>
+        </ul>
+        <p v-if="missingKinds?.length && !(session.can('documents.view') && session.can('documents.manage') && session.can('admissions.manage'))" class="registry-note mt-2">Ask an authorized member of staff to upload the missing documents.</p>
+      </div>
+    </section>
+    <PrivateDocumentsPanel v-if="row && session.can('documents.view')" :key="row.id" class="mt-4" owner="admissions" :record-id="row.id" :read-only="row.status === 'approved' || row.status === 'rejected' || row.year_status === 'closed'" @uploaded="reloadChecklist" />
   </template>
   <RegistryDialog :open="!!dialog" :title="dialog ? copy[dialog].title : ''" :busy="processing" @close="dialog=undefined">
     <form v-if="dialog" class="form-stack" @submit.prevent="runAction">
@@ -189,6 +230,7 @@ const facts = computed<Array<[string,string|null|undefined]>>(() => row.value ? 
       <p v-if="row" class="registry-pinned">{{ row.reference }} · {{ row.name }}<template v-if="row.year_name"> · {{ row.year_name }}</template><template v-if="row.class_name"> · {{ row.class_name }}</template><template v-if="row.section_name"> · {{ row.section_name }}</template></p>
       <RegistryField v-if="dialog === 'reject'" v-model="reason" id="reject-reason" field="reason" label="Decision reason" type="textarea" :max="1000" required :error="actionError" />
       <RegistryError :error="actionError" fallback="This action could not be completed. Recheck the application before retrying." />
+      <p v-if="fieldError(actionError,'documents')" class="registry-note">Close this dialog to review the document checklist.</p>
       <Alert v-if="actionError instanceof ApiError && actionError.status === 409" kind="info">The application may have changed. <button type="button" class="text-link" @click="dialog=undefined; load()">Reload application</button></Alert>
       <div class="form-actions">
         <button type="button" class="btn btn-secondary" :disabled="processing" @click="dialog=undefined">Cancel</button>
