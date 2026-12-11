@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '../../stores/session'
 import { listRoles, listUsers } from '../../services/resources'
 import { availableError } from '../../services/request'
+import { canEditStaffAccount } from '../../services/access'
 import type { Page, Role, User } from '../../services/contracts'
 import PageHeading from '../../components/PageHeading.vue'
 import Alert from '../../components/Alert.vue'
@@ -17,10 +18,14 @@ const page = computed(() => /^\d{1,6}$/.test(String(route.query.page || '')) ? M
 const draft = ref(q.value)
 const result = ref<Page<User> | null>(null)
 const roles = ref<Role[]>([])
+const assignableRoleIds = ref<ReadonlySet<number>>()
 const pending = ref(true)
 const error = ref<unknown>(null)
 let loadRequest: AbortController | undefined
 const roleNames = computed(() => new Map(roles.value.map(role => [role.id, role.name])))
+function actionFor(user: User) {
+  return canEditStaffAccount(session.user?.id, user, session.can('users.update'), assignableRoleIds.value) ? 'Edit' : 'View'
+}
 function rolesFor(user: User) {
   if (!user.role_ids.length) return 'No roles assigned'
   if (!roles.value.length) return user.role_ids.length + (user.role_ids.length === 1 ? ' role assigned' : ' roles assigned')
@@ -41,7 +46,11 @@ function goto(target: number) { return { path:'/users', query:{ ...(q.value ? {q
 watch(q, value => { draft.value = value })
 watch([q,page], load, {immediate:true})
 onBeforeUnmount(() => loadRequest?.abort())
-if (session.can('roles.view') || session.can('users.update')) void listRoles().then(value => { roles.value = value }).catch(() => {})
+if (session.can('roles.view')) void listRoles().then(value => { roles.value = value }).catch(() => {})
+if (session.can('users.update')) void listRoles(true).then(value => {
+  assignableRoleIds.value = new Set(value.map(role => role.id))
+  if (!session.can('roles.view')) roles.value = value
+}).catch(() => {})
 </script>
 
 <template>
@@ -68,13 +77,13 @@ if (session.can('roles.view') || session.can('users.update')) void listRoles().t
     </div>
     <template v-else>
       <div class="table-wrap">
-        <table class="data-table users-table">
-          <thead><tr><th scope="col">Name and email</th><th scope="col">Roles</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody><tr v-for="person in result.data" :key="person.id">
-            <td><div class="table-person"><span class="avatar light" aria-hidden="true">{{ person.name.slice(0,1).toUpperCase() }}</span><div><b>{{ person.name }}</b><small>{{ person.email }}</small></div></div></td>
-            <td data-label="Roles">{{ rolesFor(person) }}</td>
-            <td data-label="Status"><span :class="['pill', person.is_active ? 'pill-active' : 'pill-muted']"><span class="dot" aria-hidden="true"></span>{{ person.is_active ? 'Active' : 'Inactive' }}</span></td>
-            <td><RouterLink class="btn btn-secondary btn-small" :to="'/users/' + person.id" :aria-label="(session.can('users.update') ? 'Edit ' : 'View ') + person.name">{{ session.can('users.update') ? 'Edit' : 'View' }} <Icon name="chevron" :size="15" /></RouterLink></td>
+        <table class="data-table users-table" role="table" aria-label="Staff accounts">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Name and email</th><th scope="col" role="columnheader">Roles</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody role="rowgroup"><tr v-for="person in result.data" :key="person.id" role="row">
+            <td role="cell"><div class="table-person"><span class="avatar light" aria-hidden="true">{{ person.name.slice(0,1).toUpperCase() }}</span><div><b>{{ person.name }}</b><small>{{ person.email }}</small></div></div></td>
+            <td role="cell" data-label="Roles">{{ rolesFor(person) }}</td>
+            <td role="cell" data-label="Status"><span :class="['pill', person.is_active ? 'pill-active' : 'pill-muted']"><span class="dot" aria-hidden="true"></span>{{ person.is_active ? 'Active' : 'Inactive' }}</span></td>
+            <td role="cell"><RouterLink class="btn btn-secondary btn-small" :to="'/users/' + person.id" :aria-label="actionFor(person) + ' ' + person.name">{{ actionFor(person) }} <Icon name="chevron" :size="15" /></RouterLink></td>
           </tr></tbody>
         </table>
       </div>

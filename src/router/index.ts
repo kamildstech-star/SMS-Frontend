@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import type { Pinia } from 'pinia'
 import { useSession } from '../stores/session'
-import { setUnauthorizedHandler } from '../services/request'
+import { setCsrfMismatchHandler, setUnauthorizedHandler } from '../services/request'
 import type { Capability } from '../services/contracts'
 import { safeNext } from './navigation'
 import AuthLayout from '../layouts/AuthLayout.vue'
@@ -39,21 +39,33 @@ const routes: RouteRecordRaw[] = [
 export function createAppRouter(pinia: Pinia) {
   const router = createRouter({ history: createWebHistory(), routes, scrollBehavior: () => ({top:0}) })
   const session = useSession(pinia)
-  router.beforeEach(async to => {
-    await session.ensure()
+  router.beforeEach(async (to, from) => {
+    const wasSignedIn = !!session.user
+    // Refresh when entering another protected page, not just on a full browser load.
+    // API requests still authorize each action and immediately surface expired sessions.
+    await session.ensure(from.matched.length > 0 && !to.meta.guest && from.path !== to.path)
     if (to.meta.guest) {
       // A signed-in user may still open a valid password-reset link.
-      if (session.user && to.path === '/login') return safeNext(to.query.next)
+      if (session.user && to.name === 'login') return safeNext(to.query.next)
       return
     }
-    if (!session.user) return { name:'login', query: { next: to.fullPath } }
+    if (!session.user) return { name:'login', query: { next: to.fullPath, ...((wasSignedIn && !session.checkError) || from.query.expired === '1' ? {expired:'1'} : {}) } }
     if (to.meta.permission && !session.can(to.meta.permission)) return '/forbidden'
   })
   router.afterEach(to => { document.title = (to.meta.title || 'Workspace') + ' · School Management System' })
-  setUnauthorizedHandler(() => {
+  function redirectExpired() {
     const current = router.currentRoute.value
     session.clear()
     if (!current.meta.guest) void router.replace({ name:'login', query:{ next:current.fullPath, expired:'1' } })
+  }
+  setUnauthorizedHandler(redirectExpired)
+  setCsrfMismatchHandler(() => {
+    const current = router.currentRoute.value
+    // CSRF failures also occur during an active session. Never replay a form automatically.
+    if (current.meta.guest) return
+    void session.ensure(true).then(() => {
+      if (!session.user && !session.checkError && !router.currentRoute.value.meta.guest) redirectExpired()
+    })
   })
   return router
 }

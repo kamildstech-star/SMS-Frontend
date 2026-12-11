@@ -4,12 +4,15 @@ import { useSession } from '../../stores/session'
 import type { Permission, Role } from '../../services/contracts'
 import { listPermissions, listRoles, saveRole } from '../../services/resources'
 import { availableError, fieldError } from '../../services/request'
+import { canManageRolePermissions } from '../../services/access'
+import { useRouter } from 'vue-router'
 import Alert from '../../components/Alert.vue'
 import Field from '../../components/Field.vue'
 import PageHeading from '../../components/PageHeading.vue'
 import Icon from '../../components/Icon.vue'
 
 const session = useSession()
+const router = useRouter()
 const roles = ref<Role[]>([])
 const permissions = ref<Permission[]>([])
 const selectedId = ref<number>()
@@ -23,9 +26,18 @@ const error = ref<unknown>(null)
 const saving = ref(false)
 const success = ref(false)
 const selected = computed(() => roles.value.find(role => role.id === selectedId.value))
-const protectedRole = computed(() => selected.value?.slug === 'school-admin')
-const editable = computed(() => !permissionError.value && (creating.value ? session.can('roles.create') : !!selected.value && !protectedRole.value && session.can('roles.update')))
+const protectedRole = computed(() => selected.value?.is_system && selected.value.slug === 'school-admin')
+const isSchoolAdmin = computed(() => roles.value.some(role => role.is_system && role.slug === 'school-admin' && session.user?.role_ids.includes(role.id)))
+const actorPermissionIds = computed(() => new Set(permissions.value.filter(permission => session.user?.permissions.includes(permission.name)).map(permission => permission.id)))
+const withinScope = computed(() => !!selected.value && canManageRolePermissions(selected.value.permission_ids, actorPermissionIds.value, isSchoolAdmin.value))
+const editable = computed(() => !permissionError.value && (creating.value ? session.can('roles.create') : !protectedRole.value && withinScope.value && session.can('roles.update')))
 const canRename = computed(() => editable.value && !selected.value?.is_system)
+const description = computed(() => protectedRole.value ? 'The School Admin system role is protected.'
+  : creating.value ? 'Choose the permissions the new role should have.'
+  : permissionError.value ? 'Permission details are temporarily unavailable.'
+  : !editable.value ? (session.can('roles.update') && !withinScope.value ? 'This role has permissions beyond your own. You can view it but cannot change it.' : 'Your account can view this role but cannot change it.')
+  : selected.value?.is_system ? 'This built-in role keeps its name. You can update its permissions.'
+  : 'Review or change individual permissions for this role.')
 const shownPermissions = computed(() => {
   const groups = new Map<string, Permission[]>()
   for (const permission of permissions.value) {
@@ -70,7 +82,13 @@ async function submit() {
     const saved = await saveRole({name:name.value.trim(),permission_ids:allowed.value},creating.value ? undefined : selectedId.value)
     roles.value = [...roles.value.filter(role => role.id !== saved.id),saved].sort((a,b) => a.name.localeCompare(b.name))
     pick(saved)
-    if (session.user?.role_ids.includes(saved.id)) await session.ensure(true)
+    if (session.user?.role_ids.includes(saved.id)) {
+      await session.ensure(true)
+      if (!session.user || !session.can('roles.view')) {
+        if (router.currentRoute.value.path === '/roles') await router.replace(session.user ? '/forbidden' : '/dashboard')
+        return
+      }
+    }
     success.value = true
   } catch (failure) { error.value = failure }
   finally { saving.value = false }
@@ -96,7 +114,7 @@ void load()
       </div>
     </section>
     <section v-if="selected || creating" class="panel form-panel">
-      <div class="panel-heading"><h2>{{ creating ? 'Create a role' : selected?.name }}</h2><p>{{ protectedRole ? 'The School Admin system role is protected.' : selected?.is_system ? 'This built-in role keeps its name. Authorized staff can update its permissions.' : 'Review or change individual permissions for this role.' }}</p></div>
+      <div class="panel-heading"><h2>{{ creating ? 'Create a role' : selected?.name }}</h2><p>{{ description }}</p></div>
       <div class="panel-content">
         <Alert v-if="success" kind="success" class="mb-4">Role saved.</Alert>
         <Alert v-if="error" class="mb-4">{{ availableError(error, 'The role could not be saved.') }}</Alert>
@@ -107,15 +125,16 @@ void load()
           </Field>
           <div v-if="!permissionError" class="permission-list">
             <h3>Permissions</h3>
+            <p v-if="editable && !isSchoolAdmin" class="field-hint">You can grant only permissions you already have.</p>
             <p v-if="fieldError(error, 'permission_ids', true)" class="field-error mb-2" role="alert">{{ fieldError(error, 'permission_ids', true) }}</p>
             <p v-if="!shownPermissions.length" class="field-hint">No permissions assigned.</p>
             <fieldset v-for="[group,items] in shownPermissions" :key="group" class="choice-panel">
               <legend>{{ titleCase(group) }}</legend>
               <div class="option-grid">
                 <label v-for="permission in items" :key="permission.id" class="check-label option">
-                  <input v-if="editable" v-model="allowed" type="checkbox" :value="permission.id" :disabled="saving"/>
+                  <input v-if="editable" v-model="allowed" type="checkbox" :value="permission.id" :disabled="saving || (!isSchoolAdmin && !actorPermissionIds.has(permission.id))"/>
                   <Icon v-else name="check" :size="15" />
-                  {{ permission.label || titleCase(permission.slug || permission.name) }}
+                  <span>{{ permission.label || titleCase(permission.slug || permission.name) }}</span>
                 </label>
               </div>
             </fieldset>

@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useSession } from '../../stores/session'
+import { useRoute } from 'vue-router'
 import Icon from '../../components/Icon.vue'
 import PageHeading from '../../components/PageHeading.vue'
+import Alert from '../../components/Alert.vue'
 
 const session = useSession()
+const route = useRoute()
 const firstName = computed(() => session.user?.name.trim().split(/\s+/, 1)[0] || 'staff member')
 const modules = computed(() => [
-  {title:'Users', to:'/users', detail:'Create staff accounts, check account status and assign roles.', icon:'users', tone:'indigo', allowed:session.can('users.view')},
+  {title:'Users', to:'/users', detail:session.can('users.create') || session.can('users.update') ? 'Review staff accounts and manage the access your role allows.' : 'View staff accounts and account status.', icon:'users', tone:'indigo', allowed:session.can('users.view')},
+  {title:'Add user', to:'/users/new', detail:'Create a staff account and assign available roles.', icon:'plus', tone:'indigo', allowed:session.can('users.create') && !session.can('users.view')},
   {title:'Roles & permissions', to:'/roles', detail:'Review and manage what different staff roles can access.', icon:'key', tone:'plum', allowed:session.can('roles.view')},
   {title:'Global settings', to:'/settings', detail:'Review your school’s identity, time zone and currency.', icon:'settings', tone:'teal', allowed:session.can('settings.view')},
   {title:'My profile', to:'/profile', detail:'Review your sign-in email and update your display name.', icon:'user', tone:'indigo', allowed:true},
@@ -16,6 +20,7 @@ const modules = computed(() => [
 
 <template>
   <PageHeading section="WORKSPACE" title="Overview" description="Find the tools available to your school account." />
+  <Alert v-if="route.query.saved === 'user'" kind="success" class="mb-4">User account saved.</Alert>
   <section class="welcome-block">
     <div>
       <p class="eyebrow">STAFF WORKSPACE</p>

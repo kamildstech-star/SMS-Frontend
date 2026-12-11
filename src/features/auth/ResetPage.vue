@@ -43,7 +43,10 @@ async function submit() {
     <p>Choose a password you don’t use for another account.</p>
   </div>
   <Alert v-if="!token" class="mb-4">This reset link is missing its token. <RouterLink class="text-link" to="/forgot-password">Request a new link</RouterLink>.</Alert>
-  <Alert v-if="error" class="mb-4">{{ availableError(error, 'We couldn’t reset your password. Request a new link and try again.') }}</Alert>
+  <Alert v-if="error" class="mb-4">
+    <template v-if="fieldError(error, 'token')">This reset link is invalid or expired. <RouterLink class="text-link" to="/forgot-password">Request a new link</RouterLink>.</template>
+    <template v-else>{{ availableError(error, 'We couldn’t reset your password. Try again.') }}</template>
+  </Alert>
   <form v-if="token" class="form-stack" @submit.prevent="submit">
     <Field label="Email address" for-id="reset-email" :error="fieldError(error, 'email')" required v-slot="{description}">
       <input id="reset-email" v-model="email" type="email" required autocomplete="username" maxlength="254" :disabled="busy" :aria-describedby="description" :aria-invalid="!!fieldError(error, 'email')" />

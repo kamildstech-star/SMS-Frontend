@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '../stores/session'
 import { availableError } from '../services/request'
@@ -16,12 +16,27 @@ const signingOut = ref(false)
 const signOutError = ref('')
 const admin = computed(() => ([
   {label:'Users', icon:'users', to:'/users', permission:'users.view'},
+  ...(session.can('users.view') ? [] : [{label:'Add user', icon:'plus', to:'/users/new', permission:'users.create'}] as const),
   {label:'Roles & permissions', icon:'key', to:'/roles', permission:'roles.view'},
   {label:'Global settings', icon:'settings', to:'/settings', permission:'settings.view'},
 ] as const).filter(item => session.can(item.permission as Capability)))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
-function closeNav() { if (navDialog.value?.open) navDialog.value.close() }
-watch(() => route.path, () => { if (navDialog.value?.open) { closeNav(); heading.value?.focus() } })
+function closeNav() {
+  if (!navDialog.value?.open) return false
+  navDialog.value.close()
+  return true
+}
+watch(() => route.path, () => {
+  closeNav()
+  heading.value?.focus()
+}, { flush:'post' })
+let mobile: MediaQueryList | undefined
+function fitNavigation(event: MediaQueryListEvent) { if (!event.matches && closeNav()) heading.value?.focus() }
+onMounted(() => {
+  mobile = window.matchMedia('(max-width: 680px)')
+  mobile.addEventListener('change', fitNavigation)
+})
+onUnmounted(() => mobile?.removeEventListener('change', fitNavigation))
 async function signOut() {
   signingOut.value = true
   signOutError.value = ''
@@ -57,7 +72,7 @@ async function signOut() {
     <div class="body-shell">
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" class="icon-btn mobile-nav" aria-label="Open navigation" @click="navDialog?.showModal()"><Icon name="menu" /></button>
+          <button type="button" class="icon-btn mobile-nav" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-workspace-navigation" @click="navDialog?.showModal()"><Icon name="menu" /></button>
           <span class="topbar-page">{{ route.meta.title || 'Workspace' }}</span>
         </div>
         <div class="topbar-tools">
@@ -74,7 +89,7 @@ async function signOut() {
       </main>
     </div>
   </div>
-  <dialog ref="navDialog" class="mobile-dialog" aria-label="Workspace navigation">
+  <dialog id="mobile-workspace-navigation" ref="navDialog" class="mobile-dialog" aria-label="Workspace navigation">
     <div class="mobile-dialog-heading">
       <RouterLink class="sidebar-brand" to="/dashboard" @click="closeNav">
         <span class="brand-emblem"><Icon name="school" :size="23" /></span>

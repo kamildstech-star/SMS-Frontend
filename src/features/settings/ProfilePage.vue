@@ -35,7 +35,7 @@ async function submit() {
       <Alert v-if="error" class="mb-4">{{ availableError(error) }}</Alert>
       <form class="form-stack" @submit.prevent="submit">
         <Field label="Display name" for-id="profile-name" :error="fieldError(error, 'name')" required v-slot="{description}">
-          <input id="profile-name" v-model="name" required autocomplete="name" maxlength="120" :disabled="busy" :aria-describedby="description" :aria-invalid="!!fieldError(error,'name')" />
+          <input id="profile-name" v-model="name" required autocomplete="name" maxlength="140" :disabled="busy" :aria-describedby="description" :aria-invalid="!!fieldError(error,'name')" />
         </Field>
         <Field label="Sign-in email" for-id="profile-email"><input id="profile-email" type="email" :value="session.user?.email" readonly /></Field>
         <div class="form-actions"><button class="btn btn-primary" :disabled="busy" type="submit">{{ busy ? 'Saving…' : 'Save profile' }}</button></div>

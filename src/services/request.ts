@@ -50,7 +50,9 @@ export function requestHeaders(method: Method, csrf: string | undefined, hasPayl
 
 let csrfRequest: Promise<unknown> | undefined
 let unauthorized: (() => void) | undefined
+let csrfMismatch: (() => void) | undefined
 export function setUnauthorizedHandler(handler: () => void) { unauthorized = handler }
+export function setCsrfMismatchHandler(handler: () => void) { csrfMismatch = handler }
 
 export async function ensureCsrf(force = false): Promise<void> {
   if (!force && readCookie(document.cookie, 'XSRF-TOKEN')) return
@@ -86,7 +88,10 @@ export async function api<T>(
   if (!response.ok) {
     if (response.status === 401 && !options.noSessionRedirect) unauthorized?.()
     // Refresh CSRF for the next deliberate attempt, without replaying any mutation.
-    if (response.status === 419 && method !== 'GET') void ensureCsrf(true).catch(() => {})
+    if (response.status === 419 && method !== 'GET') {
+      if (!options.noSessionRedirect) csrfMismatch?.()
+      void ensureCsrf(true).catch(() => {})
+    }
     throw new ApiError(response.status, typeof body?.message === 'string' ? body.message : '', validationMap(body?.errors), responseRef || body?.reference)
   }
   if (body === undefined) throw new ApiError(502, 'Unexpected service response.', {}, responseRef || undefined)

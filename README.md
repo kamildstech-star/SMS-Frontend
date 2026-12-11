@@ -23,7 +23,8 @@ There is no bundled administrator password, fixture account, or frontend API tok
 
 - Browser routes are `/login`, `/forgot-password`, `/reset-password`, `/dashboard`, `/profile`, `/users`, `/users/new`, `/users/:id`, `/roles` and `/settings`. Links into an authenticated page prompt staff to sign in first.
 - Vite forwards `/api/*` and `/sanctum/*`; only **POST** requests to login, logout, forgot-password and reset-password are forwarded. The reset email opens the Vue reset page with its token and email; the form submits both back to Laravel. Auth state and CSRF are browser cookies, not tokens stored by the SPA.
-- The API client accepts Laravel's JSON envelope, pagination and validation errors. Sidebar permissions only govern presentation; the API enforces access and protected account rules. Server-origin settings come from Laravel.
+- The API client accepts Laravel's JSON envelope, pagination and validation errors. Navigation refreshes staff access on entry into a different protected screen. An active page does not poll for account changes. The API enforces access and protected account rules on every call; a rejected CSRF write is never replayed automatically.
+- Delegated managers see read-only controls for accounts and roles outside their own access. Server-origin settings and assignable roles come from Laravel.
 - To deploy, serve `dist/` on the **same HTTPS origin** as the API using a reverse proxy. Route `/api/*`, `/sanctum/*` and the same auth POSTs to Laravel. Use SPA fallback for browser GET routes only and configure Laravel cookie domain/stateful origin, HTTPS, trusted proxies and the reset URL for that origin; Vite dev/preview are not production reverse proxies. Redact reset query strings from access logs. See the backend API and deployment documentation.
 
 ## Checks
