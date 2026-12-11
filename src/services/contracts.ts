@@ -1,0 +1,49 @@
+export interface School { id: number; name: string }
+export interface User {
+  id: number
+  name: string
+  email: string
+  is_active: boolean
+  role_ids: number[]
+}
+export interface SessionUser extends User {
+  school_id: number
+  school: School
+  permissions: string[]
+}
+export interface Role {
+  id: number
+  name: string
+  slug?: string
+  is_system?: boolean
+  permission_ids: number[]
+}
+export interface Permission {
+  id: number
+  name: string
+  slug?: string
+  label?: string
+}
+export interface Settings {
+  school_name: string
+  timezone: string
+  currency: string
+}
+export interface Resource<T> { data: T }
+export interface Page<T> extends Resource<T[]> {
+  meta: { current_page: number; last_page: number; total: number; from: number | null; to: number | null }
+}
+export interface UserInput {
+  name: string
+  email: string
+  role_ids?: number[]
+  is_active: boolean
+  password?: string
+  password_confirmation?: string
+}
+export interface RoleInput { name: string; permission_ids: number[] }
+
+export type Capability =
+  | 'users.view' | 'users.create' | 'users.update'
+  | 'roles.view' | 'roles.create' | 'roles.update'
+  | 'settings.view' | 'settings.update'

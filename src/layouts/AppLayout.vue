@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useSession } from '../stores/session'
+import { availableError } from '../services/request'
+import type { Capability } from '../services/contracts'
+import Icon from '../components/Icon.vue'
+import Alert from '../components/Alert.vue'
+
+const session = useSession()
+const route = useRoute()
+const router = useRouter()
+const navDialog = ref<HTMLDialogElement>()
+const heading = ref<HTMLElement>()
+const signingOut = ref(false)
+const signOutError = ref('')
+const admin = computed(() => ([
+  {label:'Users', icon:'users', to:'/users', permission:'users.view'},
+  {label:'Roles & permissions', icon:'key', to:'/roles', permission:'roles.view'},
+  {label:'Global settings', icon:'settings', to:'/settings', permission:'settings.view'},
+] as const).filter(item => session.can(item.permission as Capability)))
+const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
+function closeNav() { if (navDialog.value?.open) navDialog.value.close() }
+watch(() => route.path, () => { if (navDialog.value?.open) { closeNav(); heading.value?.focus() } })
+async function signOut() {
+  signingOut.value = true
+  signOutError.value = ''
+  try { await session.logout(); closeNav(); await router.replace('/login') }
+  catch (error) { signOutError.value = availableError(error, 'Could not sign out. Try again.') }
+  finally { signingOut.value = false }
+}
+</script>
+
+<template>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <RouterLink class="sidebar-brand" to="/dashboard">
+        <span class="brand-emblem"><Icon name="school" :size="23" /></span>
+        <span><strong>School Management</strong><small>ADMIN WORKSPACE</small></span>
+      </RouterLink>
+      <nav class="nav-links" aria-label="Main">
+        <p>WORKSPACE</p>
+        <RouterLink to="/dashboard"><Icon name="grid" /> Overview</RouterLink>
+        <template v-if="admin.length">
+          <p>ADMINISTRATION</p>
+          <RouterLink v-for="item in admin" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+        </template>
+        <p>ACCOUNT</p>
+        <RouterLink to="/profile"><Icon name="user" /> My profile</RouterLink>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="mini-status" aria-hidden="true"></span>
+        <div>Staff workspace<small>Private access</small></div>
+      </div>
+    </aside>
+    <div class="body-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-nav" aria-label="Open navigation" @click="navDialog?.showModal()"><Icon name="menu" /></button>
+          <span class="topbar-page">{{ route.meta.title || 'Workspace' }}</span>
+        </div>
+        <div class="topbar-tools">
+          <RouterLink to="/profile" class="account-link" aria-label="My profile">
+            <span class="avatar">{{ initials }}</span>
+            <span class="account-text"><b>{{ session.user?.name }}</b><small>{{ session.user?.school?.name }}</small></span>
+          </RouterLink>
+          <button class="btn btn-ghost signout" type="button" :disabled="signingOut" @click="signOut"><Icon name="logout" :size="17" /><span>{{ signingOut ? 'Signing out…' : 'Sign out' }}</span></button>
+        </div>
+      </header>
+      <main id="main-content" ref="heading" tabindex="-1" class="workspace-main">
+        <Alert v-if="signOutError" class="mb-4">{{ signOutError }}</Alert>
+        <RouterView />
+      </main>
+    </div>
+  </div>
+  <dialog ref="navDialog" class="mobile-dialog" aria-label="Workspace navigation">
+    <div class="mobile-dialog-heading">
+      <RouterLink class="sidebar-brand" to="/dashboard" @click="closeNav">
+        <span class="brand-emblem"><Icon name="school" :size="23" /></span>
+        <span><strong>School Management</strong><small>ADMIN WORKSPACE</small></span>
+      </RouterLink>
+      <button autofocus class="icon-btn" type="button" aria-label="Close navigation" @click="closeNav"><Icon name="close" /></button>
+    </div>
+    <nav class="nav-links" aria-label="Mobile main">
+      <p>WORKSPACE</p>
+      <RouterLink to="/dashboard" @click="closeNav"><Icon name="grid" /> Overview</RouterLink>
+      <template v-if="admin.length">
+        <p>ADMINISTRATION</p>
+        <RouterLink v-for="item in admin" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+      </template>
+      <p>ACCOUNT</p>
+      <RouterLink to="/profile" @click="closeNav"><Icon name="user" /> My profile</RouterLink>
+    </nav>
+  </dialog>
+</template>
