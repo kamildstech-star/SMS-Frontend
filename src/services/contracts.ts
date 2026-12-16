@@ -63,3 +63,5 @@ export type Capability =
   | 'attendance.view' | 'attendance.all' | 'attendance.mark' | 'attendance.submit' | 'attendance.lock'
   | 'attendance.correct' | 'attendance.correct.review' | 'attendance.leave.request' | 'attendance.leave.review'
   | 'attendance.reports' | 'attendance.override-holiday'
+  | 'exams.view' | 'exams.manage' | 'exams.mark' | 'exams.submit' | 'exams.approve' | 'exams.publish' | 'exams.results' | 'exams.all'
+  | 'promotions.view' | 'promotions.manage'

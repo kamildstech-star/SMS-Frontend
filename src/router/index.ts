@@ -41,6 +41,8 @@ const routes: RouteRecordRaw[] = [
     { path: 'students/:id(\\d+)', name: 'student-detail', component: () => import('../features/registry/StudentProfilePage.vue'), meta: {permission:'students.view', title:'Student profile'} },
     { path: 'guardians', name: 'guardians', component: () => import('../features/registry/GuardiansPage.vue'), meta: {permission:'guardians.view', title:'Guardians'} },
     { path: 'attendance', name: 'attendance', component: () => import('../features/attendance/AttendancePage.vue'), meta: {permission:'attendance.view', title:'Student attendance'} },
+    { path: 'exams', name: 'exams', component: () => import('../features/exams/ExamsPage.vue'), meta: {permission:'exams.view', title:'Exams and results'} },
+    { path: 'promotions', name: 'promotions', component: () => import('../features/exams/PromotionsPage.vue'), meta: {permission:'promotions.view', title:'Promotions'} },
     { path: 'fees', name: 'fees', component: () => import('../features/fees/FeesPage.vue'), meta: {permission:'fees.view', title:'Fees & collections'} },
     { path: 'settings', component: () => import('../features/settings/SettingsPage.vue'), meta: {permission:'settings.view', title:'Global settings'} },
     { path: 'forbidden', component: MessagePage, props: { forbidden: true }, meta: {title:'Access restricted'} },

@@ -78,8 +78,9 @@ const facts=computed<Array<[string,string|null|undefined]>>(() => row.value ? [
 <template>
   <RouterLink :to="{name:'students'}" class="back-link">Back to student records</RouterLink>
   <PageHeading section="STUDENT SERVICES" :title="row?.name || 'Student profile'" :description="row ? 'Admission no. '+row.admission_no+' · '+statusName(row.status) : undefined">
-    <template v-if="row && session.can('attendance.view') && session.can('attendance.reports')" #actions>
-      <RouterLink class="btn btn-secondary" :to="{name:'attendance',query:{view:'reports',student:String(row.id)}}">Attendance summary</RouterLink>
+    <template v-if="row && ((session.can('attendance.view') && session.can('attendance.reports')) || (session.can('exams.view') && session.can('exams.results')))" #actions>
+      <RouterLink v-if="session.can('attendance.view') && session.can('attendance.reports')" class="btn btn-secondary" :to="{name:'attendance',query:{view:'reports',student:String(row.id)}}">Attendance summary</RouterLink>
+      <RouterLink v-if="session.can('exams.view') && session.can('exams.results')" class="btn btn-secondary" :to="{name:'exams',query:{student:String(row.id)}}">Published results</RouterLink>
     </template>
   </PageHeading>
   <Alert v-if="route.query.created === '1' && row" kind="success" class="mb-4">Student profile created. Add enrollment when ready.</Alert>
@@ -116,6 +117,5 @@ const facts=computed<Array<[string,string|null|undefined]>>(() => row.value ? [
     <StudentGuardiansPanel v-else-if="tab==='guardians'" :key="row.id" :student="row" @refresh="load(true)" />
     <EnrollmentPanel v-else-if="tab==='enrollment'" :key="row.id" :student="row" @updated="update" />
     <PrivateDocumentsPanel v-else-if="tab==='documents'" :key="row.id" owner="students" :record-id="row.id" />
-    <p class="registry-note mt-4">Attendance, Fees and Exams are not available in this release.</p>
   </template>
 </template>

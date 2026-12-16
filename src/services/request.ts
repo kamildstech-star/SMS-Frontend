@@ -39,7 +39,7 @@ export function fieldError(error: unknown, field: string, group = false): string
   return error.fields[field]?.[0] || (group ? Object.entries(error.fields).find(([k]) => k.startsWith(field + '.'))?.[1]?.[0] : '') || ''
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export function requestHeaders(method: Method, csrf: string | undefined, hasPayload: boolean): Headers {
   const headers = new Headers({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' })

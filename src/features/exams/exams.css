@@ -1,0 +1,16 @@
+.exam-stack {display:grid;gap:1rem;min-width:0}
+.exam-panel {display:grid;gap:.85rem;padding:1rem;min-width:0}
+.exam-panel h2,.exam-panel h3 {margin:0;color:var(--ink,#142834);font-weight:650}
+.exam-flex {display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;min-width:0}
+.exam-head {justify-content:space-between;align-items:flex-start}
+.exam-grid {display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end}
+.exam-muted {color:var(--muted,#4a6470);font-size:.9rem}
+.exam-list {display:grid;gap:.65rem;list-style:none;margin:0;padding:0;min-width:0}
+.exam-item {padding:.75rem;border:1px solid var(--border,#d5e0e4);border-radius:.55rem;overflow-wrap:anywhere}
+.exam-scroll {overflow:auto;max-width:100%;min-width:0}
+.exam-table {width:100%;border-collapse:collapse;text-align:left}
+.exam-table th,.exam-table td {padding:.65rem;border-bottom:1px solid var(--border,#d5e0e4);vertical-align:top}
+.exam-table select,.exam-table input {min-width:8rem}
+.exam-badge {background:#edf5f5;color:#1f5352;padding:.2rem .5rem;border-radius:.4rem;font-weight:600;font-size:.84rem}
+.exam-dialog-body {padding:1rem}
+.exam-break {overflow-wrap:anywhere}

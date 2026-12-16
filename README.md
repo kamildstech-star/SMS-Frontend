@@ -1,6 +1,6 @@
 # School Management System · Frontend
 
-An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. Phase 4 adds fees, collections and reconciliation. Phase 5 adds daily attendance, corrections, leave and reports. Results, payroll, portals and external notification delivery are not included.
+An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. Phase 4 adds fees, collections and reconciliation. Phase 5 adds daily attendance, corrections, leave and reports. Phase 6 adds staff exam setup, marks, published results, private report cards and promotion batches. Payroll, portals and external notification delivery are not included.
 
 ## Local development
 
@@ -67,3 +67,11 @@ npm run build
 ```
 
 Tests exercise routing, session and CSRF behavior, year-scoped payloads and transitions, teacher choices, grading range validation, byte-safe fee print routes, exact paisa parsing, split allocations, retry keys, attendance dates, and draft edits and bulk-mark rules. Browser integration requires both servers running and a fictional school staff account.
+
+## Phase 6 · Exams, results and promotions
+
+Pair the matching Phase 6 frontend and [backend](https://github.com/kamildstech-star/SMS-Backend/tree/phase-6-exams-results-promotions). Keep your existing backend .env and app key, install locked dependencies, then run backend migrations. Sign in through Vite with an authorized staff account.
+
+- **Exams and results** supports exam types, scoped terms and sections, scheduling, mark entry, a separate approval step, and publication. Published report cards remain staff-only and are served through authenticated private PDF endpoints.
+- **Promotions** previews explicit promote, repeat, or graduate decisions based on published results. Saving cannot activate a year or change historical attendance, fees, or marks.
+- Choose the school’s passing threshold; the backend owns grading and preserves the published revision. Do not grant a parent/student portal or send external notifications from these screens.
