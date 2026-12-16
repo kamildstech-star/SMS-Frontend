@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import Field from '../../components/Field.vue'
 import RegistryPager from '../registry/RegistryPager.vue'
 import AttendanceError from './AttendanceError.vue'
 import AttendanceFields from './AttendanceFields.vue'
 import AttendancePicker from './AttendancePicker.vue'
 import { attendanceGet, type Options, type Report, type Student } from './api'
-import { label, safeId } from './model'
+import { label } from './model'
 import { useAttendanceRead } from './state'
 
-const props=defineProps<{studentKey?:unknown}>()
+const props=defineProps<{routeStudent?:number}>()
 const year=ref('')
 const section=ref('')
 const calendar=ref<'month'|'range'>('month')
@@ -17,9 +17,9 @@ const month=ref('')
 const from=ref('')
 const to=ref('')
 const rosterDate=ref('')
-const mode=ref<'class'|'student'>(safeId(props.studentKey) ? 'student' : 'class')
+const mode=ref<'class'|'student'>(props.routeStudent ? 'student' : 'class')
 const student=ref<Student|null>(null)
-const initialStudent=ref(safeId(props.studentKey))
+const initialStudent=ref(props.routeStudent)
 const options=useAttendanceRead<Options>()
 const state=useAttendanceRead<Report>()
 const source=state.value
@@ -52,12 +52,22 @@ function show() {
   applied={endpoint,filters}
   turn()
 }
-function changeMode() {state.reset();if (mode.value==='class') {initialStudent.value=undefined;show()} }
-function pick(value:Student|null) {student.value=value;initialStudent.value=undefined}
-watch(()=>props.studentKey,value=>{
-  initialStudent.value=safeId(value)
-  if (initialStudent.value) { mode.value='student';show() }
-})
+function clearReport() {
+  applied=undefined
+  state.reset()
+}
+function changeMode() {
+  clearReport()
+  if (mode.value==='class') {
+    initialStudent.value=undefined
+    show()
+  }
+}
+function pick(value:Student|null) {
+  if (studentId.value!==value?.id) clearReport()
+  student.value=value
+  initialStudent.value=undefined
+}
 loadOptions()
 show()
 </script>
@@ -108,7 +118,7 @@ show()
         <div class="at-counters">
           <div v-for="item in stats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.count }}</strong></div>
         </div>
-        <p class="at-note">Attendance rate is (Present + Late) ÷ (Present + Late + Absent). Approved or recorded leave is shown separately. Days without an official register are not counted as absences.</p>
+        <p class="at-note">Attendance rate is (Present + Late) ÷ (Present + Late + Absent). Recorded Leave is shown separately. Days without an official register are not counted as absences.</p>
       </section>
       <section v-if="!source.student" class="panel at-panel at-stack" aria-labelledby="at-group-heading">
         <h2 id="at-group-heading">By class and section</h2>

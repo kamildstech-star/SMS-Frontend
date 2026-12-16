@@ -7,6 +7,7 @@ import AttendanceHistory from './AttendanceHistory.vue'
 import AttendanceRegister from './AttendanceRegister.vue'
 import AttendanceReports from './AttendanceReports.vue'
 import AttendanceWorkflow from './AttendanceWorkflow.vue'
+import { safeId } from './model'
 import '../registry/registry.css'
 import './attendance.css'
 
@@ -20,6 +21,8 @@ const tabs=computed(()=>[
   ...(access.can('attendance.reports') ? [{key:'reports',title:'Reports'}] : []),
 ])
 const active=computed(()=>tabs.value.find(tab=>tab.key===route.query.view)?.key || 'register')
+// A new route target needs a new report, not the former picker or in-flight response.
+const reportStudent=computed(()=>safeId(route.query.student))
 </script>
 <template>
   <div class="at-workspace">
@@ -29,7 +32,7 @@ const active=computed(()=>tabs.value.find(tab=>tab.key===route.query.view)?.key 
     </nav>
     <AttendanceHistory v-if="active==='history'" />
     <AttendanceWorkflow v-else-if="active==='corrections' || active==='leave'" :key="active" :mode="active" />
-    <AttendanceReports v-else-if="active==='reports'" :student-key="route.query.student" />
+    <AttendanceReports v-else-if="active==='reports'" :key="reportStudent ?? 'class'" :route-student="reportStudent" />
     <AttendanceRegister v-else :session-key="route.query.session" />
   </div>
 </template>

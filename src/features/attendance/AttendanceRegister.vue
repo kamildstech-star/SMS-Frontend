@@ -258,7 +258,7 @@ function confirmAction() {
             </select>
           </Field>
         </div>
-        <p v-if="editable" class="at-note">Bulk present skips students with approved leave. Review the selected students and add a note for any leave without approval.</p>
+        <p v-if="editable" class="at-note">“Mark unmarked present” skips students with approved leave. Marking selected students applies to everyone selected. Add a note for any leave without approval.</p>
         <p v-if="!visible.length" class="at-note">No students match this register search.</p>
         <ul v-else class="at-roster">
           <li v-for="row in visible" :key="row.student_id" class="at-roster-row">

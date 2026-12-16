@@ -1,6 +1,6 @@
 # School Management System · Frontend
 
-An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. Phase 4 adds fees, collections and reconciliation. It does not implement attendance, results, payroll, portals or later modules.
+An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. Phase 4 adds fees, collections and reconciliation. Phase 5 adds daily attendance, corrections, leave and reports. Results, payroll, portals and external notification delivery are not included.
 
 ## Local development
 
