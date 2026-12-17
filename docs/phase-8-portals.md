@@ -24,3 +24,6 @@ Keep the existing application key. Use fictional accounts and files only.
 Run `npm test`, `npm run typecheck` and `npm run build`. Verify a student upload,
 teacher review, sibling switch and identity revocation against real Laravel
 with a disposable school, not merely a frontend fixture.
+
+### Verification follow-up
+The student overview includes a school-month attendance selector, official daily status history and private invoice/receipt downloads. The fee balance includes all months; the dashboard shows the latest 24 invoices and receipts. Printouts are supplied by the scoped Laravel API, not generated from client totals.

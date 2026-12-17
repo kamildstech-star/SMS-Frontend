@@ -1,6 +1,6 @@
 import { api, ApiError, availableError } from '../../services/request'
 import type { Resource } from '../../services/contracts'
-import type { Care, ChildRecord, Identity, IdentityOptions, InboxItem, Notice, PortalWork, Preferences, StaffWork, Viewer } from './contracts'
+import type { AttendanceHistory, Care, ChildRecord, Identity, IdentityOptions, InboxItem, Notice, PortalWork, Preferences, StaffWork, Viewer } from './contracts'
 import { safePortalFilename } from './model'
 
 function pathId(id:number) {
@@ -15,6 +15,7 @@ export async function read<T>(url:string,signal?:AbortSignal) {return (await api
 export async function write<T>(url:string,method:Method,payload?:unknown) {return (await api<Resource<T>|undefined>(prefix+url,method,payload))?.data}
 export const getViewer=(signal?:AbortSignal)=>api<Viewer>(prefix+'/portal/children','GET',undefined,{signal})
 export const childRecord=(child:number,signal?:AbortSignal)=>read<ChildRecord>(path(child),signal)
+export const childAttendance=(child:number,month:string,signal?:AbortSignal)=>read<AttendanceHistory>(path(child)+'/attendance?'+new URLSearchParams({month}),signal)
 export const familyHomework=(child:number,signal?:AbortSignal)=>read<PortalWork[]>(path(child)+'/homework',signal)
 export function submitHomework(child:number,work:number,file:File) {
   const data=new FormData();data.append('file',file);return write<unknown>(hw(child,work)+'/submission','POST',data)
@@ -41,6 +42,7 @@ async function download(relative:string,filename:string,signal:AbortSignal) {
   setTimeout(()=>URL.revokeObjectURL(href),1000)
 }
 export const reportCard=(child:number,exam:number,revision:number,signal:AbortSignal)=>download(path(child)+'/report-cards/'+pathId(exam)+'?revision='+pathId(revision),'report-card-'+pathId(exam)+'-r'+pathId(revision)+'.pdf',signal)
+export const feeDocument=(child:number,kind:'invoice'|'receipt',id:number,signal:AbortSignal)=>download(path(child)+'/'+kind+'s/'+pathId(id)+'/pdf',kind+'-'+id+'.pdf',signal)
 export const assignmentAttachment=(child:number,work:number,id:number,name:string,signal:AbortSignal)=>download(hw(child,work)+'/attachments/'+pathId(id),name,signal)
 export const ownSubmission=(child:number,work:number,name:string,signal:AbortSignal)=>download(hw(child,work)+'/submission',name,signal)
 export const staffSubmissionFile=(homework:number,pupil:number,name:string,signal:AbortSignal)=>download('/homework/'+pathId(homework)+'/portal-submissions/'+pathId(pupil)+'/file',name,signal)

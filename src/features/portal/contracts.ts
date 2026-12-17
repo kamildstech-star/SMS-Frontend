@@ -1,9 +1,10 @@
 export type Child = { id: number; name: string; admission_no: string }
 export type Viewer = { data: Child[]; viewer_kind: 'student' | 'parent' }
+export type AttendanceHistory = { from:string; to:string; recorded:number; present:number; absent:number; late:number; leave:number; days:Array<{date:string; status:'present'|'absent'|'late'|'leave'}> }
 export type ChildRecord = {
   student: Child
-  attendance: { from: string; to: string; recorded: number; present: number; absent: number; late: number; leave: number }
-  fees: { currency: 'PKR'; outstanding_paisa: number; invoices: Array<{id:number; invoice_no:string; month:string; due_on:string; balance_paisa:number}> }
+  attendance: AttendanceHistory
+  fees: { currency: 'PKR'; outstanding_paisa: number; invoices: Array<{id:number; invoice_no:string; month:string; due_on:string; issued_paisa:number; balance_paisa:number}>; receipts:Array<{id:number; receipt_no:string; business_date:string; amount_paisa:number}> }
   results: Array<{ exam_id:number; name:string; percent_basis_points:number|null; earned_hundredths:number; max_hundredths:number; outcome:string; grade:string|null; revision:number }>
   timetable: Array<{ date:string; subject:string; starts_at:string; ends_at:string; teacher:string; room:string }>
 }
