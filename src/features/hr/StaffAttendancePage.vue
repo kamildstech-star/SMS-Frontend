@@ -51,7 +51,7 @@ async function correct() {
 const label=(status:AttendanceStatus)=>attendanceChoices.find(item=>item.value===status)?.label ?? status
 </script>
 <template>
-  <PageHeading section="STAFF OPERATIONS" title="Staff attendance" description="Record one staff status per school-local date. Staff attendance is separate from student attendance and does not create a payroll deduction." />
+  <PageHeading section="STAFF OPERATIONS" title="Staff attendance" description="Record one staff status per school-local date. Staff attendance is separate from student attendance and does not create a payroll deduction; approved leave follows the separate school policy." />
   <div class="hr-stack">
     <section class="panel hr-card hr-stack" aria-label="Attendance date">
       <form class="hr-row" @submit.prevent="showDay">

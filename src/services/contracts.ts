@@ -72,3 +72,4 @@ export type Capability =
   | 'hr.staff.view' | 'hr.staff.manage' | 'hr.attendance.view' | 'hr.attendance.manage'
   | 'hr.leave.view' | 'hr.leave.manage' | 'hr.leave.approve'
   | 'payroll.view' | 'payroll.configure' | 'payroll.prepare' | 'payroll.approve' | 'payroll.record-payment' | 'payroll.payslip.view'
+  | 'hr.leave.policy' | 'payroll.ledger.view' | 'payroll.advance.record' | 'payroll.adjustment.request' | 'payroll.adjustment.approve'

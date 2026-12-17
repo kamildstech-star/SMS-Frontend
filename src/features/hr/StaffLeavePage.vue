@@ -65,7 +65,9 @@ async function decide() {
 }
 </script>
 <template>
-  <PageHeading section="STAFF OPERATIONS" title="Staff leave" description="Configure leave types, request leave and record a separate approval decision. Leave is not deducted from salary automatically." />
+  <PageHeading section="STAFF OPERATIONS" title="Staff leave" description="Configure leave types, request leave and record a separate approval decision. Configured unpaid leave can affect future payroll drafts; leave decisions do not edit finalized payroll.">
+    <template #actions><RouterLink v-if="session.can('hr.leave.policy')" class="btn btn-secondary" to="/staff-leave-policy">Leave policy &amp; balances</RouterLink></template>
+  </PageHeading>
   <div class="hr-stack">
     <div class="hr-nav" aria-label="Staff leave views">
       <button type="button" class="btn btn-secondary" :aria-pressed="tab==='requests'" :disabled="action.busy.value" @click="choose('requests')">Leave requests</button>
@@ -131,7 +133,7 @@ async function decide() {
                 <th scope="row">{{ row.staff_name }}<p class="hr-meta">{{ row.leave_type_name }}</p></th>
                 <td>{{ row.starts_on }} – {{ row.ends_on }}</td>
                 <td><span class="hr-chip" :data-status="row.status">{{ row.status.charAt(0).toUpperCase()+row.status.slice(1) }}</span></td>
-                <td>{{ row.reason }}<p v-if="row.review_reason" class="hr-meta">{{ row.review_reason }}</p></td>
+                <td>{{ row.reason }}<p v-if="row.charge_days != null" class="hr-meta">Calendar days under policy: {{ row.charge_days }}</p><p v-if="row.review_reason" class="hr-meta">{{ row.review_reason }}</p></td>
                 <td v-if="session.can('hr.leave.approve')"><button v-if="row.status==='pending'" type="button" class="btn btn-secondary btn-small" :disabled="action.busy.value" :aria-label="'Review leave for '+row.staff_name" @click="open(row)">Review</button></td>
               </tr>
             </tbody>

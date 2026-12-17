@@ -8,7 +8,7 @@ export function parsePaisa(input:string): number {
   return value
 }
 export function showPaisa(value:number): string {
-  if (!Number.isSafeInteger(value) || value < 1 || value > 10_000_000_000) return '—'
+  if (!Number.isSafeInteger(value)) return '—'
   const amount=Math.abs(value)
   const units=new Intl.NumberFormat('en-PK',{maximumFractionDigits:0}).format(Math.floor(amount/100))
   return (value<0?'-':'')+'PKR '+units+'.'+String(amount%100).padStart(2,'0')

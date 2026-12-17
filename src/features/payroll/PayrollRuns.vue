@@ -89,7 +89,7 @@ const verbs={
 }
 async function mutate(operation:keyof typeof verbs) {
   const row=detail.value.value
-  if (!row || action.busy.value || savingFile.value) return
+  if (!row || action.busy.value || savingFile.value || (operation==='record-payment' && !legacyPayment(row))) return
   if (!window.confirm(verbs[operation])) return
   const extra=operation==='return'?{reason:decision.reason.trim()}
     :operation==='record-payment'?{paid_on:decision.paid_on,reference:decision.reference.trim()}:{}
@@ -112,7 +112,11 @@ async function payslip() {
   },'Payslip downloaded.')
   if (!signal.aborted) savingFile.value=false
 }
-const payable=(run:PayrollRun)=>run.status==='finalized' ? titleCase(run.payment_status) : 'Not finalized'
+const payable=(run:PayrollRun)=>run.status!=='finalized'?'Not finalized'
+  :run.uses_extended_settlement?'See settlement ledger':run.net_paisa===0?'No cash due':titleCase(run.payment_status)
+const reconciliation=(run:PayrollRun)=>({name:'payroll-ledger',query:{month:run.month,run:String(run.id)}})
+const legacyPayment=(run:PayrollRun)=>run.status==='finalized' && run.payment_status==='unpaid'
+  && run.net_paisa>0 && !run.uses_extended_settlement && session.can('payroll.record-payment')
 </script>
 <template>
   <div class="hr-stack">
@@ -150,18 +154,20 @@ const payable=(run:PayrollRun)=>run.status==='finalized' ? titleCase(run.payment
 
     <template v-if="applied.month">
       <section class="panel hr-card hr-stack" aria-label="Payroll report">
-        <div><h2>Finalized payroll totals: {{ applied.month }}</h2><p class="hr-muted">School-wide totals of finalized obligations. Drafts and submissions do not enter these totals.</p></div>
+        <div><h2>Original payroll totals: {{ applied.month }}</h2><p class="hr-muted">Original finalized payroll and legacy payment records. This report does not net corrections, recoveries or settlement entries.</p></div>
+        <div v-if="session.can('payroll.ledger.view')"><RouterLink class="btn btn-secondary btn-small" :to="{name:'payroll-ledger',query:{month:applied.month}}">Open expense reconciliation</RouterLink></div>
         <RecordState :loading="report.loading.value" :error="report.error.value" @retry="report.load">
           <template v-if="report.value.value">
             <dl class="hr-totals">
               <div><dt>Finalized obligations</dt><dd>{{ report.value.value.finalized_count }}</dd></div>
-              <div><dt>Paid / unpaid</dt><dd>{{ report.value.value.paid_count }} / {{ report.value.value.unpaid_count }}</dd></div>
+              <div><dt>Legacy paid / unpaid</dt><dd>{{ report.value.value.paid_count }} / {{ report.value.value.unpaid_count }}</dd></div>
+              <div v-if="report.value.value.no_cash_count != null"><dt>No cash due</dt><dd>{{ report.value.value.no_cash_count }}</dd></div>
               <div><dt>Net pay</dt><dd>{{ showPaisa(report.value.value.net_paisa) }}</dd></div>
               <div><dt>Base salaries</dt><dd>{{ showPaisa(report.value.value.base_paisa) }}</dd></div>
               <div><dt>Allowances</dt><dd>{{ showPaisa(report.value.value.allowances_paisa) }}</dd></div>
               <div><dt>Deductions</dt><dd>{{ showPaisa(report.value.value.deductions_paisa) }}</dd></div>
-              <div><dt>Paid</dt><dd>{{ showPaisa(report.value.value.paid_paisa) }}</dd></div>
-              <div><dt>Outstanding</dt><dd>{{ showPaisa(report.value.value.outstanding_paisa) }}</dd></div>
+              <div><dt>Legacy paid</dt><dd>{{ showPaisa(report.value.value.paid_paisa) }}</dd></div>
+              <div><dt>Original outstanding</dt><dd>{{ showPaisa(report.value.value.outstanding_paisa) }}</dd></div>
             </dl>
           </template>
         </RecordState>
@@ -213,8 +219,8 @@ const payable=(run:PayrollRun)=>run.status==='finalized' ? titleCase(run.payment
             <table class="hr-table">
               <thead><tr><th scope="col">Component</th><th scope="col">Kind</th><th scope="col" class="hr-money">Amount</th></tr></thead>
               <tbody>
-                <tr v-for="row in detail.value.value.items" :key="row.component_id">
-                  <th scope="row">{{ row.name }}<p class="hr-meta">{{ row.code }}</p></th>
+                <tr v-for="(row,index) in detail.value.value.items" :key="row.code+':'+(row.source_policy_id??row.component_id??index)">
+                  <th scope="row">{{ row.name }}<p class="hr-meta">{{ row.code }}<template v-if="row.source_calendar_days != null"> · {{ row.source_calendar_days }} unpaid calendar days</template></p></th>
                   <td>{{ titleCase(row.kind) }}</td><td class="hr-money">{{ showPaisa(row.amount_paisa) }}</td>
                 </tr>
               </tbody>
@@ -231,7 +237,8 @@ const payable=(run:PayrollRun)=>run.status==='finalized' ? titleCase(run.payment
               <button class="btn btn-primary" type="button" :disabled="action.busy.value" @click="mutate('finalize')">Finalize payroll</button>
             </template>
             <template v-if="detail.value.value.status==='finalized'">
-              <button v-if="buttons?.payment" class="btn btn-primary" type="button" :disabled="action.busy.value || savingFile" @click="startCommand('record-payment')">Record completed payment</button>
+              <RouterLink v-if="session.can('payroll.ledger.view')" class="btn btn-secondary" :to="reconciliation(detail.value.value)">Reconcile this payroll</RouterLink>
+              <button v-if="legacyPayment(detail.value.value)" class="btn btn-primary" type="button" :disabled="action.busy.value || savingFile" @click="startCommand('record-payment')">Record completed payment</button>
               <button v-if="buttons?.pdf" class="btn btn-secondary" type="button" :disabled="action.busy.value || savingFile" @click="payslip">Download payslip PDF</button>
             </template>
           </div>
@@ -239,7 +246,7 @@ const payable=(run:PayrollRun)=>run.status==='finalized' ? titleCase(run.payment
             <Field label="Return reason" for-id="payroll-return-reason" required><textarea id="payroll-return-reason" v-model.trim="decision.reason" minlength="3" maxlength="300" required /></Field>
             <div class="hr-row"><button class="btn btn-primary" type="submit" :disabled="action.busy.value">Confirm return</button><button class="btn btn-secondary" type="button" :disabled="action.busy.value" @click="command=undefined">Cancel</button></div>
           </form>
-          <form v-else-if="command==='record-payment'" class="hr-stack" @submit.prevent="mutate('record-payment')">
+          <form v-else-if="command==='record-payment' && legacyPayment(detail.value.value)" class="hr-stack" @submit.prevent="mutate('record-payment')">
             <p class="hr-muted">Only continue after verifying the payment was completed. This action does not send or transfer money.</p>
             <div class="hr-grid">
               <Field label="Payment date" for-id="payroll-payment-date" required><input id="payroll-payment-date" v-model="decision.paid_on" type="date" required /></Field>

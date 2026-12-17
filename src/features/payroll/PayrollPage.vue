@@ -18,7 +18,9 @@ const availableTabs=computed(()=>tabs.filter(tab=>tab.key==='operations' || sess
 </script>
 
 <template>
-  <PageHeading section="STAFF OPERATIONS" title="Payroll" description="Manage salary terms, review monthly obligations, verify payment status and download authorized payslips." />
+  <PageHeading section="STAFF OPERATIONS" title="Payroll" description="Manage salary terms, review monthly obligations, verify payment status and download authorized payslips.">
+    <template #actions><RouterLink v-if="session.can('payroll.ledger.view')" class="btn btn-secondary" to="/payroll-ledger">Payroll ledger</RouterLink></template>
+  </PageHeading>
   <div class="hr-stack">
     <div class="hr-nav" aria-label="Payroll views">
       <button v-for="tab in availableTabs" :key="tab.key" class="btn btn-secondary" type="button" :aria-pressed="view===tab.key" @click="view=tab.key">{{ tab.label }}</button>

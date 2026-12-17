@@ -41,6 +41,8 @@ const people = computed(() => ([
   {label:'Staff attendance',icon:'check',to:'/staff-attendance',permission:'hr.attendance.view'},
   {label:'Staff leave',icon:'check',to:'/staff-leave',permission:'hr.leave.view'},
   {label:'Payroll',icon:'grid',to:'/payroll',permission:'payroll.view'},
+  {label:'Leave policy and balances',icon:'settings',to:'/staff-leave-policy',permission:'hr.leave.policy'},
+  {label:'Payroll ledger',icon:'grid',to:'/payroll-ledger',permission:'payroll.ledger.view'},
 ] as const).filter(item=>session.can(item.permission)))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
 function closeNav() {
