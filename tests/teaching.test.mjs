@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dateInSchoolWeek, inYear, parseId, safeAttachmentName } from '../src/features/teaching/model.ts'
+import { homeworkCompletionPercent, dateInSchoolWeek, inYear, parseId, safeAttachmentName, timetableEffectiveMinimum } from '../src/features/teaching/model.ts'
 
 test('timetable substitution dates are exact civil weekdays across month and year boundaries', () => {
   assert.equal(dateInSchoolWeek('2027-01-01', 1), '2026-12-28')
@@ -26,4 +26,18 @@ test('route selection takes positive integral IDs and attachments retain safe lo
   assert.equal(parseId('9007199254740992'),undefined)
   assert.equal(safeAttachmentName('..\\student/report.pdf'), '_student_report.pdf')
   assert.equal(safeAttachmentName('...'),'homework-attachment')
+})
+
+test('homework completion rate displays fractional progress and never divides by an empty roster', () => {
+  assert.equal(homeworkCompletionPercent(2,3),'66.7%')
+  assert.equal(homeworkCompletionPercent(0,3),'0%')
+  assert.equal(homeworkCompletionPercent(3,3),'100%')
+  assert.equal(homeworkCompletionPercent(0,0),'—')
+  assert.equal(homeworkCompletionPercent(4,3),'—')
+})
+
+test('future timetable edits cannot start before school today, year opening, or the slot version', () => {
+  assert.equal(timetableEffectiveMinimum('2026-12-17','2026-08-01'),'2026-12-17')
+  assert.equal(timetableEffectiveMinimum('2026-12-17','2027-08-01'),'2027-08-01')
+  assert.equal(timetableEffectiveMinimum('2026-12-17','2026-08-01','2027-01-01'),'2027-01-01')
 })

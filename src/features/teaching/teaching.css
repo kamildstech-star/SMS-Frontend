@@ -34,3 +34,8 @@
   .teach-printable .teach-table { min-width: 0; width: 100%; font-size: 9pt; }
   .teach-printable .teach-table tr { break-inside: avoid; }
 }
+
+.teach-completion { margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.teach-completion > div { padding: .65rem; border: 1px solid #e2e8f0; border-radius: .55rem; }
+.teach-completion dt { font-size: .875rem; color: #475569; }
+.teach-completion dd { margin: .2rem 0 0; font-weight: 700; }

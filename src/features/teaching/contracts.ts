@@ -16,16 +16,17 @@ export type Substitution = { id: number; on: string; teacher_id: number; teacher
 export type Slot = SlotInput & {
   id: number; starts_at: string; ends_at: string; section_name: string; class_name: string;
   subject_name: string; teacher_name: string; room_name: string; period_name: string;
-  version: number; occurrence_on?: string; substitution: Substitution | null
+  version: number; occurrence_on?: string; effective_from?: string; effective_until?: string | null; substitution: Substitution | null
 }
 export type HomeworkStatus = 'draft' | 'published' | 'closed'
 export type Attachment = { id: number; name: string; size: number; mime: string }
 export type HomeworkInput = {
   year_id: number; section_id: number; class_subject_id: number; title: string; instructions: string; due_on: string
 }
+export type HomeworkCompletion = { total: number; not_received: number; received: number; reviewed: number; late: number }
 export type Homework = HomeworkInput & {
   id: number; section_name: string; class_name: string; subject_name: string; status: HomeworkStatus;
-  version: number; published_on: string | null; attachments: Attachment[]
+  version: number; published_on: string | null; attachments: Attachment[]; completion?: HomeworkCompletion | null
 }
 export type TeacherClass = Identified & { class_name: string; subjects: string[]; student_count: number }
 export type TeacherStudent = Identified & { admission_no: string; section_id: number; class_name: string; section_name: string }

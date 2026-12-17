@@ -6,7 +6,7 @@ import PageHeading from '../../components/PageHeading.vue'
 import RegistryDialog from '../registry/RegistryDialog.vue'
 import { useAttendanceRead, useEditGuard } from '../attendance/state'
 import { useSession } from '../../stores/session'
-import { dateInSchoolWeek, inYear, parseId, weekdays } from './model'
+import { dateInSchoolWeek, inYear, parseId, timetableEffectiveMinimum, weekdays } from './model'
 import { getOptions, getSlots, removeSlot, savePeriod, saveRoom, saveSlot, setSubstitution, teachingError, useTeachingMutation } from './api'
 import type { Period, Room, Slot, SlotInput, TeachingOptions } from './contracts'
 import SlotTable from './SlotTable.vue'
@@ -33,6 +33,15 @@ const filterLabel = computed(() => {
 const scopeError = ref('')
 const dialog = ref<'slot'|'room'|'period'|'remove'|'substitute'|'restore'|null>(null)
 const prior = shallowRef<Slot>()
+const effectiveOn = ref('')
+function earliest(row?:Slot) {
+  return timetableEffectiveMinimum(basis.value?.today ?? '',printedYear.value?.starts_on ?? '',row?.effective_from)
+}
+const effectiveMinimum = computed(()=>earliest(prior.value))
+function canRevise(row:Slot) {
+  const min=earliest(row)
+  return inYear(min,printedYear.value) && (!row.effective_until || min<row.effective_until)
+}
 const catalogId = ref<number>()
 const emptySlot = () => ({year_id:0, section_id:0, class_subject_id:0,teacher_id:0,room_id:0,period_id:0,weekday:1})
 const draft = reactive<SlotInput>(emptySlot())
@@ -49,7 +58,7 @@ const busy = operation.busy
 const writeError = operation.error
 const success = operation.success
 useEditGuard(()=>busy.value,'A timetable update is still in progress. Leave and check the saved state before retrying?')
-const dialogTitle = computed(() => ({slot:prior.value?'Edit teaching slot':'Add teaching slot',room:catalogId.value?'Edit room':'Add room',period:catalogId.value?'Edit period':'Add period',remove:'Remove recurring teaching slot',substitute:'Set dated substitution',restore:'Remove dated substitution'}[dialog.value ?? 'slot']))
+const dialogTitle = computed(() => ({slot:prior.value?'Edit teaching slot':'Add teaching slot',room:catalogId.value?'Edit room':'Add room',period:catalogId.value?'Edit period':'Add period',remove:'End recurring teaching slot',substitute:'Set dated substitution',restore:'Remove dated substitution'}[dialog.value ?? 'slot']))
 
 async function loadOptions(date?: string, yearId?: number) {
   await options.load(signal=>getOptions({on:date,year_id:yearId},signal))
@@ -107,6 +116,7 @@ function openSlot(row?:Slot) {
   if (!applied.value?.year_id) return
   operation.clear()
   prior.value=row
+  effectiveOn.value=earliest(row)
   Object.assign(draft,row ? {year_id:row.year_id,section_id:row.section_id,class_subject_id:row.class_subject_id,teacher_id:row.teacher_id,room_id:row.room_id,period_id:row.period_id,weekday:row.weekday} :
     {...emptySlot(),year_id:applied.value.year_id,section_id:applied.value.section_id ?? 0,teacher_id:applied.value.teacher_id ?? 0})
   dialog.value='slot'
@@ -122,6 +132,7 @@ function openCatalog(kind:'room'|'period', row?:Room|Period) {
 function openAction(mode:'remove'|'substitute'|'restore', row:Slot) {
   operation.clear()
   prior.value=row
+  if (mode==='remove') effectiveOn.value=earliest(row)
   substitute.teacher_id=row.substitution?.teacher_id ?? 0
   substitute.reason=row.substitution?.reason ?? ''
   dialog.value=mode
@@ -131,14 +142,19 @@ async function submit() {
   const row=prior.value
   if (mode==='period' && period.starts_at>=period.ends_at) {writeError.value='The end time must be later than the start time.';return}
   if (mode==='slot' && [draft.section_id,draft.class_subject_id,draft.teacher_id,draft.room_id,draft.period_id].some(x=>!parseId(x))) {writeError.value='Select a class, subject, teacher, room and period.';return}
+  if ((mode==='slot'||mode==='remove') && (!inYear(effectiveOn.value,printedYear.value) || effectiveOn.value<effectiveMinimum.value
+      || (row?.effective_until && effectiveOn.value>=row.effective_until))) {
+    writeError.value='Select an effective date within the remaining slot and academic year.'
+    return
+  }
   const ok = await operation.run(async () => {
-    if (mode==='slot') await saveSlot({...draft},row)
+    if (mode==='slot') await saveSlot({...draft},effectiveOn.value,row)
     if (mode==='room') await saveRoom({...room},catalogId.value)
     if (mode==='period') await savePeriod({...period},catalogId.value)
-    if (mode==='remove' && row) await removeSlot(row)
+    if (mode==='remove' && row) await removeSlot(row,effectiveOn.value)
     if (mode==='substitute' && row && subDate.value) await setSubstitution(row,{on:subDate.value,...substitute})
     if (mode==='restore' && row && subDate.value) await setSubstitution(row,{on:subDate.value})
-  }, mode==='remove'?'Slot removed.':mode==='restore'?'Substitution removed.':mode==='substitute'?'Substitution saved.':'Timetable settings saved.')
+  }, mode==='remove'?'Slot end saved.':mode==='restore'?'Substitution removed.':mode==='substitute'?'Substitution saved.':'Timetable settings saved.')
   if (ok) dialog.value=null
 }
 function printTimetable() { window.print() }
@@ -175,10 +191,10 @@ onMounted(init)
       <SlotTable v-if="rows.value.value && applied" :slots="rows.value.value" :anchor="applied.on" :date-bounds="printedYear" :actionable="canChangeSlots">
         <template #actions="{row,on}">
           <div class="teach-toolbar">
-            <button type="button" class="btn btn-secondary btn-small" :disabled="busy" :aria-label="'Edit slot for '+row.subject_name" @click="openSlot(row)">Edit</button>
+            <button v-if="canRevise(row)" type="button" class="btn btn-secondary btn-small" :disabled="busy" :aria-label="'Edit slot for '+row.subject_name" @click="openSlot(row)">Edit</button>
             <button v-if="on && on>=basis!.today" type="button" class="btn btn-secondary btn-small" :disabled="busy" :aria-label="'Set substitution for '+row.subject_name" @click="openAction('substitute',row)">{{ row.substitution?'Edit cover':'Substitute' }}</button>
             <button v-if="on && on>=basis!.today && row.substitution" type="button" class="btn btn-ghost btn-small" :disabled="busy" @click="openAction('restore',row)">Remove cover</button>
-            <button type="button" class="btn btn-ghost btn-small" :disabled="busy" :aria-label="'Remove slot for '+row.subject_name" @click="openAction('remove',row)">Remove</button>
+            <button v-if="canRevise(row)" type="button" class="btn btn-ghost btn-small" :disabled="busy" :aria-label="'End slot for '+row.subject_name" @click="openAction('remove',row)">End</button>
           </div>
         </template>
       </SlotTable>
@@ -200,13 +216,14 @@ onMounted(init)
       <form class="teach-dialog-body" @submit.prevent="submit">
         <Alert v-if="writeError">{{ writeError }}</Alert>
         <template v-if="dialog==='slot'">
-          <p class="teach-muted">This slot recurs weekly in {{ printedYear?.name }}. The server validates section, teacher and room conflicts.</p>
+          <p class="teach-muted">This slot recurs weekly in {{ printedYear?.name }} from the effective date. Changes do not rewrite earlier weeks. The server checks section, teacher and room conflicts.</p>
           <div class="teach-grid">
             <Field label="Section" for-id="ts-section" required><select id="ts-section" v-model.number="draft.section_id" required @change="draft.class_subject_id=0"><option :value="0" disabled>Select section</option><option v-for="s in basis?.sections" :key="s.id" :value="s.id">{{ s.class_name }} · {{ s.name }}</option></select></Field>
             <Field label="Subject" for-id="ts-subject" required><select id="ts-subject" v-model.number="draft.class_subject_id" required><option :value="0" disabled>Select subject</option><option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option></select></Field>
             <Field label="Assigned teacher" for-id="ts-teacher" required><select id="ts-teacher" v-model.number="draft.teacher_id" required><option :value="0" disabled>Select teacher</option><option v-for="t in basis?.teachers" :key="t.id" :value="t.id">{{ t.name }}</option></select></Field>
             <Field label="Room" for-id="ts-room" required><select id="ts-room" v-model.number="draft.room_id" required><option :value="0" disabled>Select room</option><option v-for="r in basis?.rooms.filter(x=>x.is_active)" :key="r.id" :value="r.id">{{ r.code }} · {{ r.name }}</option></select></Field>
             <Field label="Teaching period" for-id="ts-period" required><select id="ts-period" v-model.number="draft.period_id" required><option :value="0" disabled>Select period</option><option v-for="p in basis?.periods.filter(x=>x.is_active&&!x.is_break)" :key="p.id" :value="p.id">{{ p.name }} · {{ p.starts_at.slice(0,5) }} to {{ p.ends_at.slice(0,5) }}</option></select></Field>
+            <Field :label="prior?'Change effective from':'Starts on'" for-id="ts-effective" required><input id="ts-effective" v-model="effectiveOn" type="date" :min="effectiveMinimum" required /></Field>
             <Field label="Weekday" for-id="ts-weekday"><select id="ts-weekday" v-model.number="draft.weekday"><option v-for="(d,i) in weekdays" :key="d" :value="i+1">{{ d }}</option></select></Field>
           </div>
         </template>
@@ -230,8 +247,11 @@ onMounted(init)
           <Field label="Reason for substitution" for-id="tc-reason" required><textarea id="tc-reason" v-model.trim="substitute.reason" required maxlength="500" /></Field>
         </template>
         <p v-else-if="dialog==='restore'">Remove cover for {{ prior?.subject_name }} on {{ subDate }}? The usual teacher will show for that date.</p>
-        <p v-else-if="dialog==='remove'">Remove the weekly {{ prior?.subject_name }} slot for {{ prior?.class_name }} · {{ prior?.section_name }}?</p>
-        <button class="btn btn-primary" :disabled="busy || (dialog==='substitute' && !substitute.teacher_id)">{{ busy?'Saving…':dialog==='remove'?'Remove slot':dialog==='restore'?'Remove substitution':dialog==='substitute'?'Save substitution':dialog==='room'?'Save room':dialog==='period'?'Save period':'Save slot' }}</button>
+        <template v-else-if="dialog==='remove'">
+          <p>End the weekly {{ prior?.subject_name }} slot for {{ prior?.class_name }} · {{ prior?.section_name }}? Earlier weeks stay on record.</p>
+          <Field label="End effective from" for-id="te-end" required><input id="te-end" v-model="effectiveOn" type="date" :min="effectiveMinimum" required /></Field>
+        </template>
+        <button class="btn btn-primary" :disabled="busy || (dialog==='substitute' && !substitute.teacher_id)">{{ busy?'Saving…':dialog==='remove'?'End slot':dialog==='restore'?'Remove substitution':dialog==='substitute'?'Save substitution':dialog==='room'?'Save room':dialog==='period'?'Save period':'Save slot' }}</button>
       </form>
     </RegistryDialog>
   </div>

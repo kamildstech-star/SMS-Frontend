@@ -26,8 +26,8 @@ export function getAssignment(id: number, signal?: AbortSignal) { return get<Hom
 export function getTeacherWorkspace(on?: string, signal?: AbortSignal) { return get<TeacherWorkspace>('/teacher-workspace', {on}, signal) }
 export function saveRoom(row: Omit<Room, 'id'>, id?: number) { return write<Room>('/timetable/rooms' + (id ? '/' + id : ''), id ? 'PATCH' : 'POST', row) }
 export function savePeriod(row: Omit<Period, 'id'>, id?: number) { return write<Period>('/timetable/periods' + (id ? '/' + id : ''), id ? 'PATCH' : 'POST', row) }
-export function saveSlot(row: SlotInput, prior?: Slot) { return write<Slot>('/timetable' + (prior ? '/' + prior.id : ''), prior ? 'PATCH' : 'POST', { ...row, ...(prior ? {expected_version:prior.version} : {}) }) }
-export function removeSlot(row: Slot) { return write<null>('/timetable/' + row.id, 'DELETE', {expected_version:row.version}) }
+export function saveSlot(row: SlotInput, effectiveOn: string, prior?: Slot) { return write<Slot>('/timetable' + (prior ? '/' + prior.id : ''), prior ? 'PATCH' : 'POST', { ...row, effective_on:effectiveOn, ...(prior ? {expected_version:prior.version} : {}) }) }
+export function removeSlot(row: Slot, effectiveOn: string) { return write<null>('/timetable/' + row.id, 'DELETE', {expected_version:row.version,effective_on:effectiveOn}) }
 export function setSubstitution(row: Slot, value: {on: string; teacher_id: number; reason: string} | {on: string}) {
   return write<Slot>('/timetable/' + row.id + '/substitution', 'teacher_id' in value ? 'PUT' : 'DELETE', {...value,expected_version:row.version})
 }

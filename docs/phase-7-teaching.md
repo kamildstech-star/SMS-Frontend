@@ -7,12 +7,12 @@ in browser persistence.
 - **Timetable** (`timetable.view`): choose an academic year, date in the
   week, class/section and/or teacher. Print the current visible timetable.
   `timetable.manage` is required to configure rooms, periods and breaks,
-  recurring slots and dated teacher cover. Usual teaching assignments do not
+  recurring slots and dated teacher cover. Edits and endings use an effective date while keeping earlier weeks printable. A future cover on or after the cutoff must be reconciled before changing the template. Usual teaching assignments do not
   change when a substitute is assigned.
 - **Homework** (`homework.view`): filter assignments and open a single record.
   `homework.manage` is required to make scoped drafts, edit them, upload private
   PDF/JPEG/PNG attachments, publish or close assignments, and record offline
-  dates, feedback or optional scores. Late status comes from Laravel. Student
+  dates, feedback or optional scores. Completion shows server-verified received, pending, reviewed and late counts against the frozen roster. Late status comes from Laravel. Student
   self-service submission, family access and external announcements are not
   enabled; those need verified account linking in Phase 8.
 - **Teacher workspace** (`teacher_workspace.view`): server-scoped My Classes,

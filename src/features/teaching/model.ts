@@ -29,3 +29,12 @@ export function parseId(raw: unknown): number | undefined {
 export function safeAttachmentName(value: string) {
   return value.replace(/[\u0000-\u001f\u007f/\\<>:"|?*]/g, '_').replace(/^\.+/, '').trim().slice(0, 140) || 'homework-attachment'
 }
+
+export function homeworkCompletionPercent(received: number, total: number) {
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(received) || total<=0 || received<0 || received>total) return '—'
+  return (Math.round(received * 1000 / total) / 10) + '%'
+}
+
+export function timetableEffectiveMinimum(today: string, yearStart: string, slotStart?: string) {
+  return [today, yearStart, slotStart ?? ''].sort().at(-1) ?? ''
+}

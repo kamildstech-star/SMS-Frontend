@@ -7,7 +7,7 @@ import PageHeading from '../../components/PageHeading.vue'
 import RegistryDialog from '../registry/RegistryDialog.vue'
 import { useAttendanceRead, useEditGuard } from '../attendance/state'
 import { useSession } from '../../stores/session'
-import { inYear, parseId } from './model'
+import { homeworkCompletionPercent, inYear, parseId } from './model'
 import { attachHomework, downloadAttachment, getAssignment, getHomework, getOptions, getSubmissions, homeworkStatus, recordSubmission, removeAttachment, saveHomework, teachingError, useTeachingMutation } from './api'
 import type { Attachment, Homework, HomeworkInput, HomeworkStatus, Submission, TeachingOptions } from './contracts'
 import '../registry/registry.css'
@@ -225,6 +225,15 @@ onMounted(init)
             <button class="btn btn-secondary btn-small" :disabled="!chosenFile||busy">Upload attachment</button>
           </form>
         </div>
+        <div v-if="view.completion" class="teach-stack">
+          <h3>Assignment completion</h3>
+          <dl class="teach-grid teach-completion" aria-label="Assignment completion">
+            <div><dt>Work received</dt><dd>{{ view.completion.received }} / {{ view.completion.total }} ({{ homeworkCompletionPercent(view.completion.received,view.completion.total) }})</dd></div>
+            <div><dt>Not received</dt><dd>{{ view.completion.not_received }}</dd></div>
+            <div><dt>Reviewed</dt><dd>{{ view.completion.reviewed }}</dd></div>
+            <div><dt>Received late</dt><dd>{{ view.completion.late }}</dd></div>
+          </dl>
+        </div>
         <div v-if="view.status!=='draft'" class="teach-stack" aria-label="Offline homework tracking">
           <div class="teach-toolbar teach-between"><h3>Offline receipts and feedback</h3><button type="button" class="btn btn-secondary btn-small" :disabled="busy" :aria-expanded="showSubmissions" @click="toggleSubmissions">{{ showSubmissions?'Hide roster':'Show roster' }}</button></div>
           <template v-if="showSubmissions">
@@ -273,7 +282,7 @@ onMounted(init)
         <p v-if="(list.value.value?.length??0)>=100" class="teach-muted">Showing up to 100 assignments. Narrow the filters to find older work.</p>
         <ul v-if="list.value.value?.length" class="teach-list">
           <li v-for="item in list.value.value" :key="item.id" class="teach-toolbar teach-between">
-            <div><h3>{{ item.title }}</h3><p class="teach-muted">{{ item.class_name }} · {{ item.section_name }} · {{ item.subject_name }} · Due {{ item.due_on }}</p><span class="teach-badge">{{ statusLabel(item.status) }}</span></div>
+            <div><h3>{{ item.title }}</h3><p class="teach-muted">{{ item.class_name }} · {{ item.section_name }} · {{ item.subject_name }} · Due {{ item.due_on }}</p><span class="teach-badge">{{ statusLabel(item.status) }}</span><p v-if="item.completion" class="teach-muted">{{ item.completion.received }} / {{ item.completion.total }} received</p></div>
             <RouterLink class="btn btn-secondary btn-small" :aria-label="'Open assignment '+item.title" :to="{name:'homework',query:{assignment:String(item.id)}}">Open assignment</RouterLink>
           </li>
         </ul>
