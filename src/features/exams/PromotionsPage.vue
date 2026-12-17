@@ -37,7 +37,7 @@ const page=ref(1)
 const canManage=computed(()=>session.can('promotions.manage'))
 const guard=useEditGuard(()=>pending.value||(!uncertain.value&&Object.values(choices.value).some(x=>!!x.outcome)),'Leave this promotion plan? Unapplied decisions will be lost.')
 const source=computed(()=>options.value.value?.exams.find(x=>x.id===examId.value))
-const destinations=computed(()=>options.value.value?.destinations.filter(x=>x.year_id!==source.value?.year_id)??[])
+const destinations=computed(()=>options.value.value?.destinations.filter(x=>x.year_id===source.value?.next_year_id)??[])
 const visible=computed(()=>candidates.value.value?.filter(x=>[x.student_name,x.admission_no].some(y=>y.toLowerCase().includes(filter.value.trim().toLowerCase())))??[])
 const selectionCount=computed(()=>Object.values(choices.value).filter(x=>x.outcome).length)
 function loadOptions(){return options.load(signal=>get('/promotions/options',{},signal))}
@@ -125,6 +125,7 @@ void loadOptions();void loadHistory()
           <Field label="Published exam" for-id="pr-exam" required><select id="pr-exam" :value="examId" :disabled="pending||options.busy.value" @change="changeExam" required><option :value="0" disabled>Choose an exam</option><option v-for="e in options.value.value?.exams" :key="e.id" :value="e.id">{{ e.name }} · section #{{ e.section_id }}</option></select></Field>
           <Field label="Filter candidates" for-id="pr-search"><input id="pr-search" v-model="filter" type="search" placeholder="Name or admission number" /></Field>
         </div>
+        <p v-if="source && !destinations.length" class="exam-muted">No active sections are available in the next configured academic year. Promotion and repeat need a destination; graduation is separate.</p>
         <p v-if="candidates.busy.value" role="status">Loading published pupils…</p>
         <Alert v-if="candidates.error.value">{{ message(candidates.error.value) }} <button type="button" class="text-link" @click="readCandidates(examId)">Retry</button></Alert>
         <p v-if="!visible.length && candidates.value.value" class="exam-muted">No pupils match this filter.</p>
@@ -135,7 +136,7 @@ void loadOptions();void loadHistory()
               <th scope="row">{{ p.student_name }}<br/><small>{{ p.admission_no }}</small></th>
               <td>{{ p.outcome.replace('_',' ') }} · {{ p.percentage_basis_points==null?'—':displayHundredths(p.percentage_basis_points)+'%' }}</td>
               <template v-if="choices[p.student_id]">
-                <td><select :aria-label="'Decision for '+p.admission_no" :value="choices[p.student_id]?.outcome" :disabled="pending||uncertain" @change="changeOutcome(p.student_id,$event)"><option value="">Leave unchanged</option><option value="promote">Promote</option><option value="repeat">Repeat</option><option value="graduate">Graduate</option></select></td>
+                <td><select :aria-label="'Decision for '+p.admission_no" :value="choices[p.student_id]?.outcome" :disabled="pending||uncertain" @change="changeOutcome(p.student_id,$event)"><option value="">Leave unchanged</option><option value="promote" :disabled="!destinations.length">Promote</option><option value="repeat" :disabled="!destinations.length">Repeat</option><option value="graduate">Graduate</option></select></td>
                 <td v-if="choices[p.student_id]?.outcome==='promote'||choices[p.student_id]?.outcome==='repeat'"><select v-model="choices[p.student_id]!.target" :disabled="pending||uncertain" :aria-label="'Next placement for '+p.admission_no" @change="clearPreview"><option value="">Select destination</option><option v-for="s in destinations" :key="s.id" :value="String(s.id)">{{ s.year_name }} · {{ s.class_name }} · {{ s.name }} ({{ s.starts_on }})</option></select></td>
                 <td v-else>—</td>
               </template>

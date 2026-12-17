@@ -22,3 +22,10 @@ export function verifiedPdfPath(examId: unknown, studentId: unknown): string {
   if (!exam || !student) throw new Error('Invalid report-card selection.')
   return '/api/v1/exams/' + exam + '/report-cards/' + student
 }
+
+export function reportCardDownload(examId: unknown, studentId: unknown, revisionId: unknown) {
+  const path = verifiedPdfPath(examId, studentId)
+  const revision = positiveId(revisionId)
+  if (!revision) throw new Error('Invalid report-card revision.')
+  return {path: path + '?revision=' + revision, filename: 'report-card-' + positiveId(examId) + '-' + positiveId(studentId) + '-r' + revision + '.pdf'}
+}
