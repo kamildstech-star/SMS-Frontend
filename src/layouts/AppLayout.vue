@@ -36,6 +36,12 @@ const teaching = computed(() => ([
   {label:'School notices',icon:'check',to:'/school-notices',permission:'portal.announcements.view'},
   {label:'Homework',icon:'check',to:'/homework',permission:'homework.view'},
 ] as const).filter(item=>session.can(item.permission)))
+const people = computed(() => ([
+  {label:'Human resources',icon:'users',to:'/hr',permission:'hr.staff.view'},
+  {label:'Staff attendance',icon:'check',to:'/staff-attendance',permission:'hr.attendance.view'},
+  {label:'Staff leave',icon:'check',to:'/staff-leave',permission:'hr.leave.view'},
+  {label:'Payroll',icon:'grid',to:'/payroll',permission:'payroll.view'},
+] as const).filter(item=>session.can(item.permission)))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
 function closeNav() {
   if (!navDialog.value?.open) return false
@@ -88,6 +94,10 @@ async function signOut() {
         <template v-if="registry.length">
           <p>STUDENT SERVICES</p>
           <RouterLink v-for="item in registry" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+        </template>
+        <template v-if="people.length">
+          <p>STAFF &amp; PAYROLL</p>
+          <RouterLink v-for="item in people" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
         </template>
         <template v-if="session.can('fees.view')">
           <p>FINANCE</p>
@@ -147,6 +157,10 @@ async function signOut() {
       <template v-if="registry.length">
         <p>STUDENT SERVICES</p>
         <RouterLink v-for="item in registry" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+      </template>
+      <template v-if="people.length">
+        <p>STAFF &amp; PAYROLL</p>
+        <RouterLink v-for="item in people" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
       </template>
       <template v-if="session.can('fees.view')">
         <p>FINANCE</p>

@@ -69,3 +69,6 @@ export type Capability =
   | 'homework.view' | 'homework.manage' | 'homework.all'
   | 'teacher_workspace.view'
   | 'portal.view' | 'portal.identity.manage' | 'portal.communicate.manage' | 'portal.announcements.view'
+  | 'hr.staff.view' | 'hr.staff.manage' | 'hr.attendance.view' | 'hr.attendance.manage'
+  | 'hr.leave.view' | 'hr.leave.manage' | 'hr.leave.approve'
+  | 'payroll.view' | 'payroll.configure' | 'payroll.prepare' | 'payroll.approve' | 'payroll.record-payment' | 'payroll.payslip.view'

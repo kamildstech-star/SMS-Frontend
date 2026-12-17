@@ -1,6 +1,6 @@
 # School Management System · Frontend
 
-An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. Phase 4 adds fees, collections and reconciliation. Phase 5 adds daily attendance, corrections, leave and reports. Phase 6 adds staff exam setup, marks, published results, private report cards and promotion batches. Payroll, portals and external notification delivery are not included.
+An English-language Vue 3 / TypeScript school staff workspace. Phase 1 includes the sign-in and recovery flows, a permission-aware dashboard and sidebar, profile editing, staff account management, roles and permissions. Phase 2 adds school profile, academic years and terms, class offerings and sections, subjects, staff assignments, grading versions, and the academic calendar. Phase 3 adds admissions, student and guardian records, enrollment history, CSV import and private documents. Phase 4 adds fees, collections and reconciliation. Phase 5 adds daily attendance, corrections, leave and reports. Phase 6 adds staff exam setup, marks, published results, private report cards and promotion batches. Phase 7 adds timetable, homework and teacher workspace; Phase 8 adds verified family portals and internal communications; Phase 9 adds HR, staff attendance, leave and payroll. External notification delivery and payroll transfers are not included.
 
 ## Local development
 
@@ -75,3 +75,13 @@ Pair the matching Phase 6 frontend and [backend](https://github.com/kamildstech-
 - **Exams and results** supports exam types, scoped terms and sections, scheduling, mark entry, a separate approval step, and publication. Published report cards remain staff-only and are served through authenticated private PDF endpoints.
 - **Promotions** previews explicit promote, repeat, or graduate decisions based on published results. Saving cannot activate a year or change historical attendance, fees, or marks.
 - Choose the school’s passing threshold; the backend owns grading and preserves the published revision. Do not grant a parent/student portal or send external notifications from these screens.
+
+## Phase 9 · HR, staff attendance and payroll
+
+Use the matching Phase 9 Laravel backend and apply its migrations. The sidebar displays the following routes only when the account has the corresponding permission; the backend enforces every access.
+
+- **Human resources** (`/hr`): create or edit existing staff, teaching eligibility, hire date, department and designation. For academic login linkage and teacher assignments continue to use Academic setup.
+- **Staff attendance** (`/staff-attendance`): pick a school-local date, choose a staff member and record present, absent, late or approved leave. Corrections use a reason and the loaded record version. A leave decision does not silently create attendance, and staff attendance never modifies fees or pay.
+- **Staff leave** (`/staff-leave`): configure types, open a request for inclusive dates and have a different authorized account review it. Staff can filter saved requests without sharing details with families.
+- **Payroll** (`/payroll`): configure components and effective monthly salary structures; prepare an employee's draft, submit for separate review, return or finalize, and view the finalized monthly totals. Review immutable payslips through authorized private downloads. Record only a payment already completed outside the system. On an uncertain operation check the latest state before retrying.
+- The browser uses integer paisa in all payroll API requests and displays server-calculated totals. No employee pay, attendance notes or private PDFs are cached by the app. School-approved allowances, deductions, statutory treatment and operating policy must be configured and verified independently. Use fictional data only during development.
