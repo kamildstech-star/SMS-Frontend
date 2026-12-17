@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import Alert from '../../components/Alert.vue'
 import Field from '../../components/Field.vue'
 import PageHeading from '../../components/PageHeading.vue'
+import PortalStaffSubmissions from '../portal/PortalStaffSubmissions.vue'
 import RegistryDialog from '../registry/RegistryDialog.vue'
 import { useAttendanceRead, useEditGuard } from '../attendance/state'
 import { useSession } from '../../stores/session'
@@ -181,6 +182,18 @@ async function download(item:Attachment) {
   catch (failure) { if (!request.signal.aborted) downloadError.value=teachingError(failure) }
   finally { if (!request.signal.aborted) downloadBusy.value=undefined }
 }
+async function refreshPortalReview() {
+  const id=assignmentId.value
+  if (!id) return
+  try {
+    const updated=await getAssignment(id)
+    if (assignmentId.value!==id) return
+    detail.value.value=updated
+    if (showSubmissions.value) await loadSubmissions()
+  } catch (failure) {
+    if (assignmentId.value===id) error.value=teachingError(failure)
+  }
+}
 function toggleSubmissions() {
   showSubmissions.value=!showSubmissions.value
   if (showSubmissions.value) void loadSubmissions()
@@ -191,7 +204,7 @@ onMounted(init)
 </script>
 <template>
   <div class="teach-stack">
-    <PageHeading section="ACADEMICS" title="Homework" description="Plan assignments and record work received in class. Student self-service is not enabled." />
+    <PageHeading section="ACADEMICS" title="Homework" description="Manage class assignments, online submissions and work received offline." />
     <Alert v-if="error && !editor">{{ error }}</Alert>
     <Alert v-if="success" kind="success">{{ success }}</Alert>
     <section v-if="assignmentId" class="panel teach-panel" aria-label="Homework detail">
@@ -234,6 +247,7 @@ onMounted(init)
             <div><dt>Received late</dt><dd>{{ view.completion.late }}</dd></div>
           </dl>
         </div>
+        <PortalStaffSubmissions v-if="view.status!=='draft'" :key="'online-'+view.id" :assignment="view.id" :can-review="canChangeAssignment" @reviewed="refreshPortalReview" />
         <div v-if="view.status!=='draft'" class="teach-stack" aria-label="Offline homework tracking">
           <div class="teach-toolbar teach-between"><h3>Offline receipts and feedback</h3><button type="button" class="btn btn-secondary btn-small" :disabled="busy" :aria-expanded="showSubmissions" @click="toggleSubmissions">{{ showSubmissions?'Hide roster':'Show roster' }}</button></div>
           <template v-if="showSubmissions">
@@ -246,9 +260,9 @@ onMounted(init)
                 <tbody>
                   <tr v-for="student in submissions.value.value" :key="student.student_id">
                     <th scope="row">{{ student.student_name }}<small>{{ student.admission_no }}</small></th>
-                    <td>{{ statusLabel(student.status) }}<template v-if="student.late"> · Late</template><small v-if="student.received_on">{{ student.received_on }}</small></td>
+                    <td>{{ statusLabel(student.status) }}<template v-if="student.source==='online'"> · Online</template><template v-if="student.late"> · Late</template><small v-if="student.received_on">{{ student.received_on }}</small></td>
                     <td class="teach-instructions">{{ student.feedback || '—' }}<small v-if="student.score!==null">Score: {{ student.score }} / 100</small></td>
-                    <td v-if="canChangeAssignment"><button v-if="view.status==='published' || student.received_on" type="button" class="btn btn-secondary btn-small" :disabled="busy" :aria-label="(view.status==='closed'?'Update feedback for ':'Record receipt for ')+student.admission_no" @click="openReview(view,student)">{{ view.status==='closed'?'Update feedback':'Record receipt' }}</button><template v-else>—</template></td>
+                    <td v-if="canChangeAssignment"><button v-if="student.source!=='online' && (view.status==='published' || student.received_on)" type="button" class="btn btn-secondary btn-small" :disabled="busy" :aria-label="(view.status==='closed'?'Update feedback for ':'Record receipt for ')+student.admission_no" @click="openReview(view,student)">{{ view.status==='closed'?'Update feedback':'Record receipt' }}</button><template v-else>—</template></td>
                   </tr>
                 </tbody>
               </table>

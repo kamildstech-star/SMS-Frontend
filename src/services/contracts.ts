@@ -68,3 +68,4 @@ export type Capability =
   | 'timetable.view' | 'timetable.manage'
   | 'homework.view' | 'homework.manage' | 'homework.all'
   | 'teacher_workspace.view'
+  | 'portal.view' | 'portal.identity.manage' | 'portal.communicate.manage' | 'portal.announcements.view'

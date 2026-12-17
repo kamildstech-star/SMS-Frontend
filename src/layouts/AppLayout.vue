@@ -18,6 +18,8 @@ const admin = computed(() => ([
   {label:'Users', icon:'users', to:'/users', permission:'users.view'},
   ...(session.can('users.view') ? [] : [{label:'Add user', icon:'plus', to:'/users/new', permission:'users.create'}] as const),
   {label:'Roles & permissions', icon:'key', to:'/roles', permission:'roles.view'},
+  {label:'Portal identities', icon:'shield', to:'/portal-identities', permission:'portal.identity.manage'},
+  {label:'Family communications', icon:'users', to:'/portal-office', permission:'portal.communicate.manage'},
   {label:'Global settings', icon:'settings', to:'/settings', permission:'settings.view'},
 ] as const).filter(item => session.can(item.permission as Capability)))
 const registry = computed(() => ([
@@ -31,6 +33,7 @@ const registry = computed(() => ([
 const teaching = computed(() => ([
   {label:'Teacher workspace',icon:'school',to:'/teacher-workspace',permission:'teacher_workspace.view'},
   {label:'Timetable',icon:'grid',to:'/timetable',permission:'timetable.view'},
+  {label:'School notices',icon:'check',to:'/school-notices',permission:'portal.announcements.view'},
   {label:'Homework',icon:'check',to:'/homework',permission:'homework.view'},
 ] as const).filter(item=>session.can(item.permission)))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')

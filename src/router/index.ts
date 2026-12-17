@@ -6,11 +6,13 @@ import type { Capability } from '../services/contracts'
 import { safeNext } from './navigation'
 import AuthLayout from '../layouts/AuthLayout.vue'
 import AppLayout from '../layouts/AppLayout.vue'
+import PortalLayout from '../layouts/PortalLayout.vue'
 import MessagePage from '../components/MessagePage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
     guest?: boolean
+    family?: boolean
     permission?: Capability
     permissions?: Capability[]
     title?: string
@@ -22,6 +24,9 @@ const routes: RouteRecordRaw[] = [
     { path: 'login', name: 'login', component: () => import('../features/auth/LoginPage.vue'), meta: {guest:true, title:'Sign in'} },
     { path: 'forgot-password', component: () => import('../features/auth/ForgotPage.vue'), meta: {guest:true, title:'Forgot password'} },
     { path: 'reset-password', component: () => import('../features/auth/ResetPage.vue'), meta: {guest:true, title:'Reset password'} },
+  ] },
+  { path: '/family', component: PortalLayout, children: [
+    { path: '', name: 'family-portal', component: () => import('../features/portal/FamilyPortalPage.vue'), meta: {family:true, permission:'portal.view', title:'Family portal'} },
   ] },
   { path: '/', component: AppLayout, children: [
     { path: '', redirect: '/dashboard' },
@@ -47,6 +52,9 @@ const routes: RouteRecordRaw[] = [
     { path: 'homework', name: 'homework', component: () => import('../features/teaching/HomeworkPage.vue'), meta: {permission:'homework.view', title:'Homework'} },
     { path: 'teacher-workspace', name: 'teacher-workspace', component: () => import('../features/teaching/TeacherWorkspacePage.vue'), meta: {permission:'teacher_workspace.view', title:'Teacher workspace'} },
     { path: 'fees', name: 'fees', component: () => import('../features/fees/FeesPage.vue'), meta: {permission:'fees.view', title:'Fees & collections'} },
+    { path: 'portal-identities', name: 'portal-identities', component: () => import('../features/portal/PortalIdentityPage.vue'), meta: {permission:'portal.identity.manage', title:'Portal identities'} },
+    { path: 'portal-office', name: 'portal-office', component: () => import('../features/portal/PortalOfficePage.vue'), meta: {permission:'portal.communicate.manage', title:'Family communications'} },
+    { path: 'school-notices', name: 'school-notices', component: () => import('../features/portal/StaffNoticesPage.vue'), meta: {permission:'portal.announcements.view', title:'School notices'} },
     { path: 'settings', component: () => import('../features/settings/SettingsPage.vue'), meta: {permission:'settings.view', title:'Global settings'} },
     { path: 'forbidden', component: MessagePage, props: { forbidden: true }, meta: {title:'Access restricted'} },
     { path: ':pathMatch(.*)*', component: MessagePage, meta: {title:'Page not found'} },
@@ -67,6 +75,8 @@ export function createAppRouter(pinia: Pinia) {
       return
     }
     if (!session.user) return { name:'login', query: { next: to.fullPath, ...((wasSignedIn && !session.checkError) || from.query.expired === '1' ? {expired:'1'} : {}) } }
+    // Family sessions never render the staff shell. The API rechecks verified identity on each request.
+    if (session.can('portal.view') && !to.meta.family) return {name:'family-portal'}
     if ((to.meta.permission && !session.can(to.meta.permission)) || to.meta.permissions?.some(permission => !session.can(permission))) return '/forbidden'
   })
   router.afterEach(to => { document.title = (to.meta.title || 'Workspace') + ' · School Management System' })

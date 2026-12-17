@@ -1,0 +1,31 @@
+.portal-shell { min-height:100vh; background:var(--bg, #f5f7fa); }
+.portal-bar { border-bottom:1px solid #dbe3ec; background:#fff; }
+.portal-bar-inner,.portal-main { max-width:69rem; margin:auto; padding:1rem clamp(1rem,4vw,2rem); min-width:0; }
+.portal-bar-inner { display:flex; gap:.8rem; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.portal-logo { display:flex; align-items:center; gap:.7rem; }
+.portal-logo small { display:block; color:#475569; font-size:.85rem; }
+.portal-main { padding-top:1.6rem; padding-bottom:2.5rem; }
+.portal-stack { display:grid; gap:1rem; min-width:0; }
+.portal-panel { display:grid; gap:.9rem; padding:clamp(.8rem,3vw,1.25rem); min-width:0; }
+.portal-flex { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; }
+.portal-between { justify-content:space-between; }
+.portal-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.8rem; align-items:start; }
+.portal-muted { color:#475569; font-size:.9rem; }
+.portal-tabs { display:flex; flex-wrap:wrap; gap:.4rem; min-width:0; }
+.portal-tabs a { padding:.55rem .7rem; border:1px solid #d5dfed; background:#fff; color:#334155; font-size:.875rem; border-radius:.5rem;}
+.portal-tabs a[aria-current=page] { background:#e7eefc; color:#1e3a8a; border-color:#86a5da; font-weight:700; }
+.portal-panel h2 { font-size:1.13rem; font-weight:700; }
+.portal-panel h3 { font-size:1rem; font-weight:700; }
+.portal-list { display:grid; list-style:none; margin:0; padding:0; gap:.65rem; }
+.portal-list > li { border:1px solid #dbe3ec; border-radius:.6rem; padding:.75rem; display:grid; gap:.45rem; min-width:0; overflow-wrap:anywhere; }
+.portal-scroll { overflow:auto; max-width:100%; border:1px solid #dbe3ec; border-radius:.5rem; }
+.portal-table { text-align:left; width:100%; border-collapse:collapse; min-width:36rem; font-size:.9rem; }
+.portal-table th,.portal-table td { text-align:left; border-bottom:1px solid #e2e8f0; padding:.65rem; vertical-align:top; }
+.portal-table thead { background:#f1f5f9; }
+.portal-prose { white-space:pre-wrap; overflow-wrap:anywhere; }
+.portal-state { color:#1e3a5f; background:#eaf0fb; padding:.18rem .48rem; font-size:.82rem; border-radius:999px; width:fit-content; text-transform:capitalize; }
+.portal-panel input,.portal-panel select,.portal-panel textarea { max-width:100%; min-width:0; }
+.portal-form { display:grid; gap:.8rem; }
+.portal-stat { padding:.65rem; border:1px solid #dbe3ec; border-radius:.5rem; }
+.portal-stat dd { font-weight:700; font-size:1.2rem; }
+.portal-empty { margin:0; color:#475569; }

@@ -36,9 +36,9 @@ async function submit() {
 <template>
   <div class="auth-intro">
     <span class="module-icon"><Icon name="lock" :size="21" /></span>
-    <p class="eyebrow">STAFF SIGN-IN</p>
+    <p class="eyebrow">SCHOOL SIGN-IN</p>
     <h1>Welcome back</h1>
-    <p>Sign in with your school account to open the workspace.</p>
+    <p>Sign in with your school account to open your workspace or family portal.</p>
   </div>
   <Alert v-if="route.query.expired === '1'" kind="info" class="mb-4">Your session ended. Sign in again to continue.</Alert>
   <Alert v-if="route.query.reset === 'success'" kind="success" class="mb-4">Password updated. You can now sign in.</Alert>

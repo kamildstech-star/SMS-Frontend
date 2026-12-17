@@ -35,6 +35,6 @@ export type TeacherWorkspace = {
 }
 export type Submission = {
   student_id: number; student_name: string; admission_no: string;
-  status: 'not_received' | 'received' | 'reviewed'; received_on: string | null; late: boolean;
+  status: 'not_received' | 'received' | 'reviewed'; source?: 'online'|'offline'|null; received_on: string | null; late: boolean;
   feedback: string | null; score: number | null
 }
