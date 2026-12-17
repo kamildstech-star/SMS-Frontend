@@ -65,3 +65,6 @@ export type Capability =
   | 'attendance.reports' | 'attendance.override-holiday'
   | 'exams.view' | 'exams.manage' | 'exams.mark' | 'exams.submit' | 'exams.approve' | 'exams.publish' | 'exams.results' | 'exams.all'
   | 'promotions.view' | 'promotions.manage'
+  | 'timetable.view' | 'timetable.manage'
+  | 'homework.view' | 'homework.manage' | 'homework.all'
+  | 'teacher_workspace.view'

@@ -18,6 +18,9 @@ const modules = computed(() => [
   {title:'Admissions', to:'/admissions', detail:'Track enquiries and review admission applications.', icon:'school', tone:'teal', allowed:session.can('admissions.view')},
   {title:'Student records', to:'/students', detail:'Find student profiles and review enrollment history.', icon:'users', tone:'indigo', allowed:session.can('students.view')},
   {title:'Guardians', to:'/guardians', detail:'Review guardian contacts and manage student links as permitted.', icon:'user', tone:'plum', allowed:session.can('guardians.view')},
+  {title:'Teacher workspace', to:'/teacher-workspace', detail:'See your assigned classes, student roster, timetable and homework.', icon:'school', tone:'indigo', allowed:session.can('teacher_workspace.view')},
+  {title:'Timetable', to:'/timetable', detail:'See teaching periods, rooms and changes to the weekly schedule.', icon:'grid', tone:'teal', allowed:session.can('timetable.view')},
+  {title:'Homework', to:'/homework', detail:'Prepare assignments and review offline receipts where permitted.', icon:'check', tone:'plum', allowed:session.can('homework.view')},
   {title:'My profile', to:'/profile', detail:'Review your sign-in email and update your display name.', icon:'user', tone:'indigo', allowed:true},
 ].filter(item => item.allowed))
 </script>

@@ -28,6 +28,11 @@ const registry = computed(() => ([
   {label:'Exams and results', icon:'check', to:'/exams', permission:'exams.view'},
   {label:'Promotions', icon:'users', to:'/promotions', permission:'promotions.view'},
 ] as const).filter(item => session.can(item.permission)))
+const teaching = computed(() => ([
+  {label:'Teacher workspace',icon:'school',to:'/teacher-workspace',permission:'teacher_workspace.view'},
+  {label:'Timetable',icon:'grid',to:'/timetable',permission:'timetable.view'},
+  {label:'Homework',icon:'check',to:'/homework',permission:'homework.view'},
+] as const).filter(item=>session.can(item.permission)))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
 function closeNav() {
   if (!navDialog.value?.open) return false
@@ -60,7 +65,7 @@ async function signOut() {
     <aside class="sidebar" aria-label="Workspace navigation">
       <RouterLink class="sidebar-brand" to="/dashboard">
         <span class="brand-emblem"><Icon name="school" :size="23" /></span>
-        <span><strong>School Management</strong><small>ADMIN WORKSPACE</small></span>
+        <span><strong>School Management</strong><small>STAFF WORKSPACE</small></span>
       </RouterLink>
       <nav class="nav-links" aria-label="Main">
         <p>WORKSPACE</p>
@@ -72,6 +77,10 @@ async function signOut() {
         <template v-if="session.can('academics.view')">
           <p>ACADEMICS</p>
           <RouterLink to="/academics"><Icon name="school" /> Academic setup</RouterLink>
+        </template>
+        <template v-if="teaching.length">
+          <p>TEACHING</p>
+          <RouterLink v-for="item in teaching" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
         </template>
         <template v-if="registry.length">
           <p>STUDENT SERVICES</p>
@@ -113,7 +122,7 @@ async function signOut() {
     <div class="mobile-dialog-heading">
       <RouterLink class="sidebar-brand" to="/dashboard" @click="closeNav">
         <span class="brand-emblem"><Icon name="school" :size="23" /></span>
-        <span><strong>School Management</strong><small>ADMIN WORKSPACE</small></span>
+        <span><strong>School Management</strong><small>STAFF WORKSPACE</small></span>
       </RouterLink>
       <button autofocus class="icon-btn" type="button" aria-label="Close navigation" @click="closeNav"><Icon name="close" /></button>
     </div>
@@ -127,6 +136,10 @@ async function signOut() {
       <template v-if="session.can('academics.view')">
         <p>ACADEMICS</p>
         <RouterLink to="/academics" @click="closeNav"><Icon name="school" /> Academic setup</RouterLink>
+      </template>
+      <template v-if="teaching.length">
+        <p>TEACHING</p>
+        <RouterLink v-for="item in teaching" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
       </template>
       <template v-if="registry.length">
         <p>STUDENT SERVICES</p>

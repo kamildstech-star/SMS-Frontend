@@ -14,3 +14,5 @@ This repository is the Vue/Vite SPA for the School Management System. Work in th
 
 - Keep exams, result previews, and report cards staff-only. Reset obsolete results on student or exam identity changes and never store exam marks in browser persistence. Send integer hundredths for marks and exact basis points for threshold; rendering must not decide grades or promotions.
 - Promotion preview is read-only. Apply only after confirmation and keep the same request and idempotency key if the response is lost.
+
+- Phase 7 explicitly permits the Timetable, Homework and Teacher workspace modules. Keep student self-service, parent access and communication channels out of scope until Phase 8. Homework receipts here are recorded and clearly labelled as staff entries. Use school-local calendar dates and server-confirmed scoped state; never auto-replay teaching writes.
