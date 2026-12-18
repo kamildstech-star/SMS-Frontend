@@ -53,6 +53,7 @@ const routes: RouteRecordRaw[] = [
     { path: 'homework', name: 'homework', component: () => import('../features/teaching/HomeworkPage.vue'), meta: {permission:'homework.view', title:'Homework'} },
     { path: 'teacher-workspace', name: 'teacher-workspace', component: () => import('../features/teaching/TeacherWorkspacePage.vue'), meta: {permission:'teacher_workspace.view', title:'Teacher workspace'} },
     { path: 'fees', name: 'fees', component: () => import('../features/fees/FeesPage.vue'), meta: {permission:'fees.view', title:'Fees & collections'} },
+    { path: 'stripe-test-reconciliation', name: 'stripe-test-reconciliation', component: () => import('../features/payments/StripeReconciliationPage.vue'), meta: {permission:'stripe.testing.view', title:'Stripe test reconciliation'} },
     { path: 'portal-identities', name: 'portal-identities', component: () => import('../features/portal/PortalIdentityPage.vue'), meta: {permission:'portal.identity.manage', title:'Portal identities'} },
     { path: 'portal-office', name: 'portal-office', component: () => import('../features/portal/PortalOfficePage.vue'), meta: {permission:'portal.communicate.manage', title:'Family communications'} },
     { path: 'school-notices', name: 'school-notices', component: () => import('../features/portal/StaffNoticesPage.vue'), meta: {permission:'portal.announcements.view', title:'School notices'} },

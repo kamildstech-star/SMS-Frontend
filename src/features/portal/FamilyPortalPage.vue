@@ -58,7 +58,7 @@ onMounted(refresh)
       <PortalNotices v-if="tab==='notices'" />
       <PortalNotifications v-else-if="tab==='notifications'" />
       <template v-else-if="chosen">
-        <PortalOverview v-if="tab==='overview'" :key="'overview-'+chosen.id" :child="chosen.id" />
+        <PortalOverview v-if="tab==='overview'" :key="'overview-'+chosen.id" :child="chosen.id" :parent="viewer.viewer_kind==='parent'" />
         <PortalHomework v-else-if="tab==='homework'" :key="'homework-'+chosen.id" :child="chosen.id" :learner="viewer.viewer_kind==='student'" />
         <PortalCare v-else-if="tab==='requests'" :key="'requests-'+chosen.id" :child="chosen.id" :parent="viewer.viewer_kind==='parent'" />
       </template>

@@ -2,11 +2,12 @@
 import {computed,onBeforeUnmount,onMounted,ref} from 'vue'
 import Alert from '../../components/Alert.vue'
 import Field from '../../components/Field.vue'
+import ParentStripeTestPayments from '../payments/ParentStripeTestPayments.vue'
 import {useAttendanceRead} from '../attendance/state'
 import {pkr} from '../fees/model'
 import {childAttendance,childRecord,feeDocument,portalError,reportCard} from './api'
 import type {AttendanceHistory,ChildRecord} from './contracts'
-const props=defineProps<{child:number}>()
+const props=defineProps<{child:number;parent:boolean}>()
 const records=useAttendanceRead<ChildRecord>()
 const data=computed(()=>records.value.value)
 const failure=ref(''), downloading=ref<string>()
@@ -76,6 +77,7 @@ async function getDocument(key:string, download:(signal:AbortSignal)=>Promise<vo
           </div><p>Due {{ row.due_on }} · Issued {{ pkr(row.issued_paisa) }} · Balance {{ pkr(row.balance_paisa) }}</p>
         </li></ul>
       </template>
+      <ParentStripeTestPayments v-if="parent" :key="child" :child="child" />
       <h3>Recent receipts</h3>
       <p v-if="!data.fees.receipts?.length" class="portal-empty">No receipts are available to show.</p>
       <ul v-else class="portal-list"><li v-for="row in data.fees.receipts" :key="row.id">
