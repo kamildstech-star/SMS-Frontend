@@ -81,7 +81,7 @@ async function endSeat(ends_on:string,reason:string){
      <Field label="First day off service" for-id="tr-alloc-end" required><input id="tr-alloc-end" v-model="form.until" type="date" :min="form.from" :max="run?.ends_on" required /></Field>
      <Field label="Route run" for-id="tr-alloc-run" required>
       <select id="tr-alloc-run" v-model.number="form.run" :disabled="!form.from||runs.loading.value" required>
-       <option :value="undefined">Choose a run</option><option v-for="r in runs.value.value??[]" :key="r.id" :value="r.id">{{r.route_name}} · {{r.code}} · {{r.starts_at}}</option>
+       <option :value="undefined">Choose a run</option><option v-for="r in runs.value.value??[]" :key="r.id" :value="r.id" :disabled="r.driver_staff_inactive">{{r.route_name}} · {{r.code}} · {{r.starts_at}}{{r.driver_staff_inactive ? ' · driver inactive' : ''}}</option>
       </select>
      </Field>
      <Field label="Pickup stop" for-id="tr-alloc-pick" required>

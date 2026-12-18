@@ -81,7 +81,7 @@ async function endRun(ends_on:string,reason:string){
   <RecordState :loading="table.loading.value" :error="table.error.value" :empty="!table.rows.value.length" empty-label="No route runs match." @retry="table.load" />
   <div v-if="table.rows.value.length" class="transport-list">
    <article v-for="row in table.rows.value" :key="row.id" class="transport-list-row">
-    <div><h3>{{row.code}} · {{row.route_name}}</h3><p class="hr-muted">{{row.starts_on}} to before {{row.ends_on}} · {{row.starts_at}}–{{row.ends_at}}</p><p class="hr-muted">{{row.vehicle_name}} · {{row.driver_name}} · {{row.seat_capacity}} seats · {{pkr(row.monthly_fee_paisa)}}</p></div>
+    <div><h3>{{row.code}} · {{row.route_name}}</h3><p class="hr-muted">{{row.starts_on}} to before {{row.ends_on}} · {{row.starts_at}}–{{row.ends_at}}</p><p class="hr-muted">{{row.vehicle_name}} · {{row.driver_name}} · {{row.seat_capacity}} seats · {{pkr(row.monthly_fee_paisa)}}</p><p v-if="row.driver_staff_inactive && row.starts_on<row.ends_on" class="hr-muted">Linked driver is currently inactive. Verify replacement service; new allocations are blocked.</p></div>
     <button v-if="manage && row.starts_on<row.ends_on" class="btn btn-secondary" type="button" :aria-label="'End run '+row.code" :disabled="action.busy.value" @click="end(row)">End run</button>
    </article>
   </div>

@@ -10,7 +10,7 @@ export interface Run {
   id: number; route_id: number; vehicle_id: number; driver_id: number; code: string
   starts_on: string; ends_on: string; starts_at: string; ends_at: string
   route_name: string; vehicle_name: string; driver_name: string; direction: Direction
-  seat_capacity: number; monthly_fee_paisa: number; version: number
+  seat_capacity: number; monthly_fee_paisa: number; version: number; driver_staff_inactive?: boolean
 }
 export interface Seat {
   id: number; run_id: number; route_id: number; enrollment_id: number

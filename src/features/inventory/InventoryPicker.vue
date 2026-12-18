@@ -5,13 +5,13 @@ import RecordPages from '../hr/RecordPages.vue'
 import { useTable } from '../hr/shared'
 
 type Option = { id:number; name:string; code?:string; employee_no?:string }
-const props=defineProps<{ id:string; kind:'vendor'|'staff'; label:string; initialName?:string|null; required?:boolean }>()
+const props=defineProps<{ id:string; kind:'vendor'|'staff'|'category'; label:string; initialName?:string|null; required?:boolean }>()
 const selected=defineModel<number|null>({required:true})
 const picked=ref<Option|null>(selected.value && props.initialName? {id:selected.value,name:props.initialName}:null)
 const search=ref('')
 const term=ref('')
-const state=useTable<Option>(props.kind==='vendor'?'/inventory/vendors':'/inventory/staff-options',
-  ()=>({q:term.value,status:props.kind==='vendor'?'active':undefined}))
+const state=useTable<Option>(props.kind==='vendor'?'/inventory/vendors':props.kind==='category'?'/inventory/categories':'/inventory/staff-options',
+  ()=>({q:term.value,status:props.kind==='staff'?undefined:'active'}))
 const options=computed(()=>picked.value && selected.value===picked.value.id && !state.rows.value.some(row=>row.id===picked.value?.id)
   ? [picked.value,...state.rows.value]:state.rows.value)
 function find(){ term.value=search.value.trim(); void state.first() }

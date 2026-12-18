@@ -1,39 +1,53 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { reactive, ref } from 'vue'
 import Alert from '../../components/Alert.vue'
 import Field from '../../components/Field.vue'
 import { useSession } from '../../stores/session'
 import RecordPages from '../hr/RecordPages.vue'
 import RecordState from '../hr/RecordState.vue'
-import { getData, query, sendData, useAction, useQuery, useTable } from '../hr/shared'
+import { fetchOptions, getData, query, sendData, useAction, useQuery, useTable } from '../hr/shared'
 import { parsePaisa, showPaisa } from '../payroll/model'
 
+const methods = {cash:'Cash',bank_transfer:'Bank transfer',cheque:'Cheque',card:'Card'} as const
+type Method = keyof typeof methods
+type Vendor = {id:number; code:string; name:string}
+type ClassificationTotals = { expenses_paisa:number; reversals_paisa:number; net_paisa:number }
 type Category = { id:number; name:string; code:string; version:number; is_active:boolean }
 type Entry = { id:number; original_id:number|null; category_name:string; effective_on:string; description:string; reference:string;
-  amount_paisa:number; kind:'expense'|'reversal'; status:'pending'|'posted'|'rejected'; created_by:number; review_reason:string|null }
+  amount_paisa:number; payment_method:Method|null; vendor_name:string|null; vendor_code:string|null; kind:'expense'|'reversal'; status:'pending'|'posted'|'rejected'; created_by:number; review_reason:string|null }
 type Report = { month:string; expenses_paisa:number; reversals_paisa:number; net_paisa:number;
-  categories: { category_id:number; category_name:string; expenses_paisa:number; reversals_paisa:number; net_paisa:number }[] }
+  categories: (ClassificationTotals & { category_id:number; category_name:string })[]
+  payment_methods: (ClassificationTotals & { payment_method:Method|null })[] }
 
 const session = useSession()
 const action = useAction()
 const root = '/operations'
 const path = root+'/expenses'
 const catPath = root+'/expense-categories'
-const filter = reactive({ status:'', month:'' })
+const filter = reactive({ status:'', month:'', payment_method:'' })
 const entries = useTable<Entry>(path,()=>({...filter}))
 const categories = useTable<Category>(catPath)
+const active = useQuery(signal=>fetchOptions<Category>(catPath,{status:'active'},signal),session.can('operations.expenses.record'))
+const vendorQuery = ref('')
+const appliedVendorQuery = ref('')
+const vendors = useTable<Vendor>(root+'/expense-vendors',()=>({q:appliedVendorQuery.value}),false)
 const month = ref('')
 const loadedMonth = ref('')
 const report = useQuery(signal=>getData<Report>(query(root+'/expense-report',{month:loadedMonth.value}),signal),false)
 const cat = reactive({code:'',name:''})
-const form = reactive<{category_id?:number; amount:string; effective_on:string; reference:string; description:string}>({
-  amount:'',effective_on:'',reference:'',description:'',
+const form = reactive<{category_id?:number; vendor?:Vendor; payment_method:Method|''; amount:string; effective_on:string; reference:string; description:string}>({
+  payment_method:'',amount:'',effective_on:'',reference:'',description:'',
 })
 const reversal = ref<Entry>()
 const review = ref<Entry>()
 const decision = ref<'approve'|'reject'>('approve')
 const reason = ref('')
-const active = computed(()=>categories.rows.value.filter(c=>c.is_active))
+function searchVendors() {
+  const q=vendorQuery.value.trim()
+  if(q.length===1) return
+  appliedVendorQuery.value=q
+  void vendors.first()
+}
 let receiptKey: {fingerprint:string;value:string}|undefined
 function key(path:string, payload:unknown) {
   const fingerprint=JSON.stringify([path,payload])
@@ -41,8 +55,11 @@ function key(path:string, payload:unknown) {
   return receiptKey.value
 }
 function reset() {
-  Object.assign(form,{category_id:undefined,amount:'',effective_on:'',reference:'',description:''})
+  Object.assign(form,{category_id:undefined,vendor:undefined,payment_method:'',amount:'',effective_on:'',reference:'',description:''})
   reversal.value=undefined
+  vendorQuery.value=''
+  appliedVendorQuery.value=''
+  vendors.reset()
 }
 async function refresh() {
   await entries.load()
@@ -56,14 +73,14 @@ async function createCategory() {
   await action.run(async()=>{
     await sendData(catPath,'POST',{...cat})
     Object.assign(cat,{code:'',name:''})
-    await categories.first()
+    await Promise.all([categories.first(),active.load()])
   },'Expense category created.')
 }
 async function changeCategory(row:Category) {
   await action.run(async()=>{
     await sendData(catPath+'/'+row.id,'PATCH',{is_active:!row.is_active,expected_version:row.version})
     if(form.category_id===row.id) form.category_id=undefined
-    await categories.load()
+    await Promise.all([categories.load(),active.load()])
   },'Expense category status updated.')
 }
 async function submit() {
@@ -72,9 +89,11 @@ async function submit() {
     let payload: Record<string, string|number> = {effective_on:form.effective_on,reference:form.reference,description:form.description}
     if (!rev) {
       const amount=parsePaisa(form.amount)
-      if(amount>9_000_000_000) throw new Error('Enter no more than PKR 90,000,000.00.')
+      if(amount<1||amount>9_000_000_000) throw new Error('Enter between PKR 0.01 and PKR 90,000,000.00.')
       if(!form.category_id) throw new Error('Choose an active operating expense category.')
-      payload={...payload,category_id:form.category_id,amount_paisa:amount}
+      if(!form.payment_method) throw new Error('Choose the actual payment method.')
+      payload={...payload,category_id:form.category_id,amount_paisa:amount,payment_method:form.payment_method,
+        ...(form.vendor ? {vendor_id:form.vendor.id} : {})}
     }
     const endpoint=rev?path+'/'+rev.id+'/reverse':path
     await sendData(endpoint,'POST',{...payload,client_key:key(endpoint,payload)})
@@ -126,18 +145,35 @@ async function decide() {
           <legend>{{ reversal?'Request full reversal of '+reversal.reference:'Submit operating expense' }}</legend>
           <p v-if="reversal">This reversal is linked to the original {{ showPaisa(reversal.amount_paisa) }} entry and requires independent approval.</p>
           <div class="hr-grid">
-            <Field v-if="!reversal" label="Active category on this page" for-id="ops-exp-category" required><select id="ops-exp-category" v-model="form.category_id" required>
-              <option :value="undefined">Choose category</option><option v-for="row in active" :key="row.id" :value="row.id">{{ row.name }}</option>
+            <Field v-if="!reversal" label="Active category" for-id="ops-exp-category" required><select id="ops-exp-category" v-model="form.category_id" required>
+              <option :value="undefined">Choose category</option><option v-for="row in (active.value.value??[])" :key="row.id" :value="row.id">{{ row.name }}</option>
             </select></Field>
+            <Field v-if="!reversal" label="Actual payment method" for-id="ops-exp-method" required>
+              <select id="ops-exp-method" v-model="form.payment_method" required>
+                <option value="">Choose method</option><option v-for="(name,method) in methods" :key="method" :value="method">{{name}}</option>
+              </select>
+            </Field>
             <Field v-if="!reversal" label="Amount (PKR)" for-id="ops-exp-amount" required><input id="ops-exp-amount" v-model.trim="form.amount" inputmode="decimal" required /></Field>
             <Field label="Actual date" for-id="ops-exp-date" required><input id="ops-exp-date" v-model="form.effective_on" type="date"
               :min="reversal?.effective_on" required /></Field>
             <Field label="Unique proof reference" for-id="ops-exp-ref" required><input id="ops-exp-ref" v-model.trim="form.reference" maxlength="72" required /></Field>
           </div>
+          <Alert v-if="!reversal&&active.error.value">{{active.error.value}} <button type="button" class="btn btn-secondary" @click="active.load">Reload categories</button></Alert>
+          <div v-if="!reversal" class="hr-stack" aria-label="Optional inventory vendor">
+            <div class="hr-row">
+              <Field label="Vendor code or name (optional)" for-id="ops-exp-vendor-search"><input id="ops-exp-vendor-search" v-model="vendorQuery" maxlength="120" @keydown.enter.prevent="searchVendors" /></Field>
+              <button type="button" class="btn btn-secondary" :disabled="vendorQuery.trim().length===1||vendors.loading.value" @click="searchVendors">Find vendors</button>
+            </div>
+            <p v-if="form.vendor">Selected: {{form.vendor.name}} ({{form.vendor.code}}) <button type="button" class="btn btn-secondary btn-small" @click="form.vendor=undefined">Clear vendor</button></p>
+            <RecordState v-if="vendors.loading.value||vendors.error.value||vendors.value.value" :loading="vendors.loading.value" :error="vendors.error.value" :empty="!vendors.rows.value.length" empty-label="No active vendors found." @retry="vendors.load">
+              <ul class="hr-stack"><li v-for="vendor in vendors.rows.value" :key="vendor.id"><button type="button" class="btn btn-secondary btn-small" :aria-pressed="form.vendor?.id===vendor.id" @click="form.vendor=vendor">{{vendor.name}} ({{vendor.code}})</button></li></ul>
+              <RecordPages :meta="vendors.meta.value" :busy="vendors.loading.value" @move="vendors.move" />
+            </RecordState>
+          </div>
           <Field :label="reversal?'Reversal explanation':'Description'" for-id="ops-exp-desc" required>
             <textarea id="ops-exp-desc" v-model.trim="form.description" maxlength="240" required />
           </Field>
-          <div class="hr-row"><button type="submit" class="btn btn-primary" :disabled="!reversal && !active.length">Submit for review</button>
+          <div class="hr-row"><button type="submit" class="btn btn-primary" :disabled="!reversal && (!active.value.value?.length || !form.payment_method)">Submit for review</button>
             <button v-if="reversal" type="button" class="btn btn-secondary" @click="reset">Cancel reversal</button></div>
         </fieldset>
       </form>
@@ -148,11 +184,15 @@ async function decide() {
         <Field label="Register month" for-id="ops-exp-filter-month"><input id="ops-exp-filter-month" v-model="filter.month" type="month" /></Field>
         <Field label="Entry status" for-id="ops-exp-status"><select id="ops-exp-status" v-model="filter.status">
           <option value="">All statuses</option><option value="pending">Pending</option><option value="posted">Posted</option><option value="rejected">Rejected</option>
+        </select></Field>
+        <Field label="Payment method filter" for-id="ops-exp-method-filter"><select id="ops-exp-method-filter" v-model="filter.payment_method">
+          <option value="">All methods</option><option value="legacy_unknown">Legacy unclassified</option><option v-for="(name,method) in methods" :key="method" :value="method">{{name}}</option>
         </select></Field><button class="btn btn-secondary" type="submit">Filter entries</button>
       </form>
       <RecordState :loading="entries.loading.value" :error="entries.error.value" :empty="!entries.rows.value.length" @retry="entries.load">
         <ul class="hr-stack"><li v-for="row in entries.rows.value" :key="row.id">
           <strong>{{ row.reference }}</strong><p>{{ row.effective_on }} · {{ row.category_name }} · {{ row.kind }} · {{ row.status }} · {{ showPaisa(row.amount_paisa) }}</p>
+          <p>{{ row.payment_method?methods[row.payment_method]:'Payment method not recorded' }}<span v-if="row.vendor_name"> · {{row.vendor_name}} ({{row.vendor_code}})</span></p>
           <p>{{ row.description }}<span v-if="row.original_id"> · Original entry {{ row.original_id }}</span></p>
           <p v-if="row.review_reason">Review: {{ row.review_reason }}</p>
           <div class="hr-row">
@@ -190,6 +230,11 @@ async function decide() {
           </dl>
           <ul class="hr-stack"><li v-for="row in report.value.value.categories" :key="row.category_id">
             {{ row.category_name }}: {{ showPaisa(row.expenses_paisa) }} expenses, {{ showPaisa(row.reversals_paisa) }} reversals, {{ showPaisa(row.net_paisa) }} net.
+          </li></ul>
+          <h4>By original payment method</h4>
+          <ul class="hr-stack"><li v-for="row in report.value.value.payment_methods" :key="row.payment_method??'legacy'">
+            {{row.payment_method?methods[row.payment_method]:'Legacy unclassified'}}: {{showPaisa(row.expenses_paisa)}} expenses,
+            {{showPaisa(row.reversals_paisa)}} reversals, {{showPaisa(row.net_paisa)}} net.
           </li></ul>
         </template>
       </RecordState>
