@@ -1,0 +1,7 @@
+.transport-tabs, .transport-toolbar, .transport-check { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.transport-toolbar { justify-content: space-between; align-items: end; }
+.transport-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; }
+.transport-list { display: grid; gap: .7rem; }
+.transport-list-row { border: 1px solid var(--border, #cbd5e1); border-radius: .65rem; padding: .75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .65rem; overflow-wrap: anywhere; }
+.transport-list-row h3, .transport-list-row p { margin: 0; }
+.transport-page fieldset, .transport-toolbar form { min-width: 0; }

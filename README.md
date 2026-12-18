@@ -91,3 +91,13 @@ Use the matching Phase 9 Laravel backend and apply its migrations. The sidebar d
 - **Leave policy & balances** (`/staff-leave-policy`, `hr.leave.policy`): publish dated rules with explicit tracking and paid/unpaid choices. No policy or unpaid divisor is chosen by default. View a versioned grant for one staff member, leave type and calendar year, including pending reservations and remaining days. Valid, approved unpaid leave follows the school-configured divisor and appears as frozen deduction lines in new payroll snapshots; already-finalized snapshots are preserved.
 - **Payroll ledger** (`/payroll-ledger`, `payroll.ledger.view`): distinguish original finalized amounts, approved adjustments, advance recoveries, salary cash entries, outstanding payable and credits. Leave the original payslip unchanged. A separate authorized reviewer must decide adjustment requests. Independently recorded advances and partial settlements refer to the chosen staff member or finalized obligation; they never transfer funds. Scope/filter controls use authenticated API reads.
 - For an unconfirmed entry, retry its exact payload with the same in-memory key or inspect the latest record before starting a new entry. Never use real payment data in development. The monthly reconciliation is a payroll operational record, not a general accounting ledger or a statutory ruling.
+
+
+## Phase 10 school operations
+
+Pair this branch with the matching `phase-10-school-operations` SMS-Backend branch.
+The Operations navigation includes Library, Transport, Inventory & assets, and
+School operations for staff with the corresponding grants. Confidential discipline
+screens require a separately delegated role, including for School Admin accounts.
+Run `npm ci` then `npm run dev` for a local synthetic rehearsal; existing
+same-origin Sanctum setup remains unchanged.

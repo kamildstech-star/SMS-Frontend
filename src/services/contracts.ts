@@ -73,3 +73,7 @@ export type Capability =
   | 'hr.leave.view' | 'hr.leave.manage' | 'hr.leave.approve'
   | 'payroll.view' | 'payroll.configure' | 'payroll.prepare' | 'payroll.approve' | 'payroll.record-payment' | 'payroll.payslip.view'
   | 'hr.leave.policy' | 'payroll.ledger.view' | 'payroll.advance.record' | 'payroll.adjustment.request' | 'payroll.adjustment.approve'
+  | 'library.view' | 'library.manage' | 'library.policy.manage' | 'transport.view' | 'transport.manage' | 'transport.reconcile'
+  | 'inventory.view' | 'inventory.manage' | 'operations.view' | 'operations.manage'
+  | 'operations.expenses.view' | 'operations.expenses.record' | 'operations.expenses.approve'
+  | 'operations.discipline.view' | 'operations.discipline.manage'

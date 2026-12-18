@@ -15,6 +15,7 @@ declare module 'vue-router' {
     family?: boolean
     permission?: Capability
     permissions?: Capability[]
+    anyPermission?: Capability[]
     title?: string
   }
 }
@@ -61,6 +62,12 @@ const routes: RouteRecordRaw[] = [
     { path: 'staff-leave-policy', name: 'staff-leave-policy', component: () => import('../features/hr/LeavePolicyPage.vue'), meta: {permission:'hr.leave.policy', title:'Staff leave policy'} },
     { path: 'payroll', name: 'payroll', component: () => import('../features/payroll/PayrollPage.vue'), meta: {permission:'payroll.view', title:'Payroll'} },
     { path: 'payroll-ledger', name: 'payroll-ledger', component: () => import('../features/payroll/ledger/LedgerPage.vue'), meta: {permission:'payroll.ledger.view', title:'Payroll ledger'} },
+    { path: 'library', name: 'library', component: () => import('../features/library/LibraryPage.vue'), meta: {permission:'library.view', title:'Library'} },
+    { path: 'transport', name: 'transport', component: () => import('../features/transport/TransportPage.vue'), meta: {permission:'transport.view', title:'Transport'} },
+    { path: 'inventory', name: 'inventory', component: () => import('../features/inventory/InventoryPage.vue'), meta: {permission:'inventory.view', title:'Inventory & assets'} },
+    { path: 'operations', name: 'operations', component: () => import('../features/operations/OperationsPage.vue'), meta: {
+      anyPermission:['operations.view','operations.expenses.view','operations.discipline.view'], title:'School operations'
+    } },
     { path: 'settings', component: () => import('../features/settings/SettingsPage.vue'), meta: {permission:'settings.view', title:'Global settings'} },
     { path: 'forbidden', component: MessagePage, props: { forbidden: true }, meta: {title:'Access restricted'} },
     { path: ':pathMatch(.*)*', component: MessagePage, meta: {title:'Page not found'} },
@@ -83,7 +90,8 @@ export function createAppRouter(pinia: Pinia) {
     if (!session.user) return { name:'login', query: { next: to.fullPath, ...((wasSignedIn && !session.checkError) || from.query.expired === '1' ? {expired:'1'} : {}) } }
     // Family sessions never render the staff shell. The API rechecks verified identity on each request.
     if (session.can('portal.view') && !to.meta.family) return {name:'family-portal'}
-    if ((to.meta.permission && !session.can(to.meta.permission)) || to.meta.permissions?.some(permission => !session.can(permission))) return '/forbidden'
+    if ((to.meta.permission && !session.can(to.meta.permission)) || to.meta.permissions?.some(permission => !session.can(permission))
+      || (to.meta.anyPermission && !to.meta.anyPermission.some(permission => session.can(permission)))) return '/forbidden'
   })
   router.afterEach(to => { document.title = (to.meta.title || 'Workspace') + ' · School Management System' })
   function redirectExpired() {

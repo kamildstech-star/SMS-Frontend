@@ -22,3 +22,6 @@ This repository is the Vue/Vite SPA for the School Management System. Work in th
 - Phase 9 uses the same authenticated Laravel origin, a distinct authorized reviewer for leave and payroll, and read-only finalized pay facts. Keep salary, leave reasons, receipts and PDFs out of browser storage. Payslips are private downloads; recording external payroll payment never initiates a transfer. School config owns rates, with no default tax rules or implicit attendance deductions.
 
 - Phase 9 completion: preserve finalized original salary and payslip snapshots. Use the payroll ledger to show independently approved corrections, advance recoveries and externally completed settlements; keep unconfirmed financial write keys in memory until resolved. Leave rules require explicit effective dates, paid/unpaid treatment and a school-configured divisor when unpaid. Do not introduce defaults, live payments or Phase 10.
+
+
+- Phase 10 operations include Library, Transport, Inventory and School Operations. Use the API and permission-aware navigation for each module, including a separate discipline view boundary. Keep source-of-truth stock, fines and reconciled monetary totals on the backend; do not infer financial amounts from display labels or store youth/financial data in browser persistence.

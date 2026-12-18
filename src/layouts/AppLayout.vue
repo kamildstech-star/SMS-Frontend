@@ -44,6 +44,12 @@ const people = computed(() => ([
   {label:'Leave policy and balances',icon:'settings',to:'/staff-leave-policy',permission:'hr.leave.policy'},
   {label:'Payroll ledger',icon:'grid',to:'/payroll-ledger',permission:'payroll.ledger.view'},
 ] as const).filter(item=>session.can(item.permission)))
+const operations = computed(() => ([
+  {label:'Library', icon:'school', to:'/library', permissions:['library.view']},
+  {label:'Transport', icon:'grid', to:'/transport', permissions:['transport.view']},
+  {label:'Inventory & assets', icon:'grid', to:'/inventory', permissions:['inventory.view']},
+  {label:'School operations', icon:'check', to:'/operations', permissions:['operations.view','operations.expenses.view','operations.discipline.view']},
+] as const).filter(item => item.permissions.some(permission => session.can(permission))))
 const initials = computed(() => session.user?.name.trim().split(/\s+/).slice(0,2).map(word => word[0]?.toUpperCase()).join('') || 'SM')
 function closeNav() {
   if (!navDialog.value?.open) return false
@@ -100,6 +106,10 @@ async function signOut() {
         <template v-if="people.length">
           <p>STAFF &amp; PAYROLL</p>
           <RouterLink v-for="item in people" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+        </template>
+        <template v-if="operations.length">
+          <p>OPERATIONS</p>
+          <RouterLink v-for="item in operations" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
         </template>
         <template v-if="session.can('fees.view')">
           <p>FINANCE</p>
@@ -163,6 +173,10 @@ async function signOut() {
       <template v-if="people.length">
         <p>STAFF &amp; PAYROLL</p>
         <RouterLink v-for="item in people" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
+      </template>
+      <template v-if="operations.length">
+        <p>OPERATIONS</p>
+        <RouterLink v-for="item in operations" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
       </template>
       <template v-if="session.can('fees.view')">
         <p>FINANCE</p>
