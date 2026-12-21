@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import PageHeading from '../../components/PageHeading.vue'
 import Alert from '../../components/Alert.vue'
 import Field from '../../components/Field.vue'
+import StripeRefundEvidence from './StripeRefundEvidence.vue'
 import { ApiError } from '../../services/request'
 import { pkr } from '../fees/model'
 import { useQuery } from '../hr/shared'
@@ -10,6 +11,7 @@ import { reconcileTestPayments } from './api'
 import { paymentState, type TestPaymentState } from './model'
 import '../hr/hr.css'
 
+const openRefund=ref<number>()
 const page=ref(1)
 const status=ref<TestPaymentState|''>('')
 const filter=ref<TestPaymentState|''>('')
@@ -58,7 +60,11 @@ function move(next:number){
             <div><strong>{{pkr(row.amount_paisa)}}</strong><p>{{paymentState(row.status).label}}</p>
               <p v-if="row.status==='simulated' && row.outcome?.receipt_no">TEST receipt {{row.outcome.receipt_no}}</p>
               <p v-else-if="row.status==='unapplied'">Review the test evidence. Nothing posted to the actual fee ledger.</p>
+              <button v-if="row.outcome && (row.status==='simulated'||row.status==='unapplied')" type="button"
+                class="btn btn-secondary btn-small" :aria-expanded="openRefund===row.id"
+                @click="openRefund=openRefund===row.id?undefined:row.id">Test refund evidence</button>
             </div>
+            <StripeRefundEvidence v-if="openRefund===row.id" :key="row.id" :attempt="row.id" />
           </li>
         </ul>
         <nav v-if="ledger.value.value.meta.last_page>1" class="hr-row" aria-label="Stripe test reconciliation pages">

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestCheckoutIntent, paymentState, stripeTestCheckoutUrl, stripeTestReturnFlag, validRecordId } from '../src/features/payments/model.ts'
+import { createTestCheckoutIntent, paymentState, stripeTestCheckoutUrl, stripeTestReturnFlag, stripeTestRefundId, validRecordId } from '../src/features/payments/model.ts'
 
 test('only canonical Stripe hosted test sessions may be offered as external checkout links', () => {
   assert.equal(stripeTestCheckoutUrl('https://checkout.stripe.com/c/pay/cs_test_example#safe-fragment'), 'https://checkout.stripe.com/c/pay/cs_test_example#safe-fragment')
@@ -41,4 +41,10 @@ test('a browser return is only a status refresh hint, never evidence of payment'
   assert.deepEqual(paymentState('unapplied'),{label:'Needs finance review · not applied',pending:false})
   assert.deepEqual(paymentState('simulated'),{label:'Test payment verified',pending:false})
   assert.deepEqual(paymentState('paid'),{label:'Test payment status unconfirmed',pending:false})
+})
+
+test('test refund evidence accepts only a refund reference, not payment keys or URLs', () => {
+  assert.equal(stripeTestRefundId(' re_Fictional123 '), 're_Fictional123')
+  for (const value of ['re_', 're_a/b', 're_%40', 'pi_Fixture', 'https://stripe.com/re_1', 're_abc?test=1', 're_a b', null, 're_'+ 'a'.repeat(98)])
+    assert.equal(stripeTestRefundId(value), undefined)
 })

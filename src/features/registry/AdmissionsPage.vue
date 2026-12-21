@@ -99,6 +99,7 @@ async function save(event:SubmitEvent) {
   <PageHeading section="STUDENT SERVICES" title="Admissions" description="Follow enquiries, applications and decisions in one staff workspace.">
     <template #actions>
       <div v-if="canManage" class="registry-actions">
+        <RouterLink class="btn btn-secondary" :to="{name:'staff-online-admissions'}">Online applications</RouterLink>
         <button v-if="view === 'enquiries'" type="button" class="btn btn-secondary" @click="edit()">Add enquiry</button>
         <RouterLink class="btn btn-primary" :to="{name:'admission-create'}">New application</RouterLink>
       </div>

@@ -25,3 +25,5 @@ This repository is the Vue/Vite SPA for the School Management System. Work in th
 
 
 - Phase 10 operations include Library, Transport, Inventory and School Operations. Use the API and permission-aware navigation for each module, including a separate discipline view boundary. Keep source-of-truth stock, fines and reconciled monetary totals on the backend; do not infer financial amounts from display labels or store youth/financial data in browser persistence.
+
+- Phase 11 public admissions runs separately from Stripe testing. Never put an applicant tracking key in URLs, logs, or browser storage. Show only receipt/status information publicly, and use the existing staff approval workflow for placement and student conversion.

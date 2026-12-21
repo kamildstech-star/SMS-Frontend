@@ -28,3 +28,18 @@ export function reconcileTestPayments(page:number,status:TestPaymentState|'',sig
   return api<FinanceTestPayments>('/api/v1/stripe-sandbox/reconciliation?'+new URLSearchParams(filter),
     'GET',undefined,{signal})
 }
+
+export type TestRefundEvidence = {
+  id:number; refund_id:string; amount_paisa:number; currency:'PKR'; provider_created_at:string; recorded_at:string
+}
+export type TestRefundRegister = {
+  attempt_id:number; currency:'PKR'; captured_paisa:number; reconciled_refund_paisa:number;
+  net_test_captured_paisa:number; can_reconcile:boolean; refunds:TestRefundEvidence[]
+}
+const refundsPath=(attempt:number)=>'/api/v1/stripe-sandbox/reconciliation/'+validRecordId(attempt)+'/refunds'
+export async function readTestRefunds(attempt:number, signal?:AbortSignal) {
+  return (await api<Resource<TestRefundRegister>>(refundsPath(attempt),'GET',undefined,{signal})).data
+}
+export async function recordTestRefund(attempt:number, refundId:string) {
+  return (await api<Resource<TestRefundEvidence>>(refundsPath(attempt),'POST',{refund_id:refundId})).data
+}

@@ -55,4 +55,5 @@ async function submit() {
     <button class="btn btn-primary" type="submit" :disabled="busy">{{ busy ? 'Signing in…' : 'Sign in' }} <Icon name="arrow" :size="18" /></button>
   </form>
   <p class="auth-help">Need an account? Contact your school administrator.</p>
+  <p class="auth-help"><RouterLink class="text-link" :to="{name:'public-admissions'}">Apply for admission or check application status</RouterLink></p>
 </template>

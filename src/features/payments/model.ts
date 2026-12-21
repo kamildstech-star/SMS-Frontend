@@ -46,3 +46,9 @@ export function createTestCheckoutIntent(uuid: () => string = () => crypto.rando
 }
 
 export function stripeTestReturnFlag(value: unknown): boolean { return value === 'return' }
+
+export function stripeTestRefundId(value:unknown):string|undefined {
+  if(typeof value!=='string') return
+  const candidate=value.trim()
+  return /^re_[A-Za-z0-9]{1,97}$/.test(candidate) ? candidate : undefined
+}

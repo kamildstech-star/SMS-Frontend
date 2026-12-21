@@ -12,6 +12,7 @@ import MessagePage from '../components/MessagePage.vue'
 declare module 'vue-router' {
   interface RouteMeta {
     guest?: boolean
+    public?: boolean
     family?: boolean
     permission?: Capability
     permissions?: Capability[]
@@ -21,6 +22,7 @@ declare module 'vue-router' {
 }
 
 const routes: RouteRecordRaw[] = [
+  { path: '/apply', name: 'public-admissions', component: () => import('../features/publicAdmissions/PublicAdmissionsPage.vue'), meta: {public:true, title:'Online admissions'} },
   { path: '/', component: AuthLayout, children: [
     { path: 'login', name: 'login', component: () => import('../features/auth/LoginPage.vue'), meta: {guest:true, title:'Sign in'} },
     { path: 'forgot-password', component: () => import('../features/auth/ForgotPage.vue'), meta: {guest:true, title:'Forgot password'} },
@@ -39,6 +41,7 @@ const routes: RouteRecordRaw[] = [
     { path: 'roles', component: () => import('../features/roles/RolesPage.vue'), meta: {permission:'roles.view', title:'Roles & permissions'} },
     { path: 'academics', name: 'academics', component: () => import('../features/academics/AcademicsPage.vue'), meta: {permission:'academics.view', title:'Academic setup'} },
     { path: 'admissions', name: 'admissions', component: () => import('../features/registry/AdmissionsPage.vue'), meta: {permission:'admissions.view', title:'Admissions'} },
+    { path: 'admissions/online', name: 'staff-online-admissions', component: () => import('../features/publicAdmissions/StaffIntakePage.vue'), meta: {permissions:['admissions.view','admissions.manage'], title:'Online applications'} },
     { path: 'admissions/new', name: 'admission-create', component: () => import('../features/registry/ApplicationPage.vue'), meta: {permissions:['admissions.view','admissions.manage'], title:'New application'} },
     { path: 'admissions/:id(\\d+)', name: 'admission-detail', component: () => import('../features/registry/ApplicationPage.vue'), meta: {permission:'admissions.view', title:'Admission application'} },
     { path: 'students', name: 'students', component: () => import('../features/registry/StudentsPage.vue'), meta: {permission:'students.view', title:'Student records'} },
@@ -79,6 +82,7 @@ export function createAppRouter(pinia: Pinia) {
   const router = createRouter({ history: createWebHistory(), routes, scrollBehavior: () => ({top:0}) })
   const session = useSession(pinia)
   router.beforeEach(async (to, from) => {
+    if (to.meta.public) return
     const wasSignedIn = !!session.user
     // Refresh when entering another protected page, not just on a full browser load.
     // API requests still authorize each action and immediately surface expired sessions.
@@ -98,13 +102,13 @@ export function createAppRouter(pinia: Pinia) {
   function redirectExpired() {
     const current = router.currentRoute.value
     session.clear()
-    if (!current.meta.guest) void router.replace({ name:'login', query:{ next:current.fullPath, expired:'1' } })
+    if (!current.meta.guest && !current.meta.public) void router.replace({ name:'login', query:{ next:current.fullPath, expired:'1' } })
   }
   setUnauthorizedHandler(redirectExpired)
   setCsrfMismatchHandler(() => {
     const current = router.currentRoute.value
     // CSRF failures also occur during an active session. Never replay a form automatically.
-    if (current.meta.guest) return
+    if (current.meta.guest || current.meta.public) return
     void session.ensure(true).then(() => {
       if (!session.user && !session.checkError && !router.currentRoute.value.meta.guest) redirectExpired()
     })
