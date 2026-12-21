@@ -87,6 +87,7 @@ async function signOut() {
       <nav class="nav-links" aria-label="Main">
         <p>WORKSPACE</p>
         <RouterLink to="/dashboard"><Icon name="grid" /> Overview</RouterLink>
+        <RouterLink v-if="session.can('reports.view')" to="/reporting"><Icon name="grid" /> Reports &amp; documents</RouterLink>
         <template v-if="admin.length">
           <p>ADMINISTRATION</p>
           <RouterLink v-for="item in admin" :key="item.to" :to="item.to"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>
@@ -155,6 +156,7 @@ async function signOut() {
     <nav class="nav-links" aria-label="Mobile main">
       <p>WORKSPACE</p>
       <RouterLink to="/dashboard" @click="closeNav"><Icon name="grid" /> Overview</RouterLink>
+      <RouterLink v-if="session.can('reports.view')" to="/reporting" @click="closeNav"><Icon name="grid" /> Reports &amp; documents</RouterLink>
       <template v-if="admin.length">
         <p>ADMINISTRATION</p>
         <RouterLink v-for="item in admin" :key="item.to" :to="item.to" @click="closeNav"><Icon :name="item.icon" /> {{ item.label }}</RouterLink>

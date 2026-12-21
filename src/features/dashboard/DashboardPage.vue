@@ -10,6 +10,7 @@ const session = useSession()
 const route = useRoute()
 const firstName = computed(() => session.user?.name.trim().split(/\s+/, 1)[0] || 'staff member')
 const modules = computed(() => [
+  {title:'Reports & documents', to:'/reporting', detail:'Open authorized school indicators, exports and issued documents.', icon:'grid', tone:'teal', allowed:session.can('reports.view')},
   {title:'Users', to:'/users', detail:session.can('users.create') || session.can('users.update') ? 'Review staff accounts and manage the access your role allows.' : 'View staff accounts and account status.', icon:'users', tone:'indigo', allowed:session.can('users.view')},
   {title:'Add user', to:'/users/new', detail:'Create a staff account and assign available roles.', icon:'plus', tone:'indigo', allowed:session.can('users.create') && !session.can('users.view')},
   {title:'Roles & permissions', to:'/roles', detail:'Review and manage what different staff roles can access.', icon:'key', tone:'plum', allowed:session.can('roles.view')},

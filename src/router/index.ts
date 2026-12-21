@@ -34,6 +34,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/', component: AppLayout, children: [
     { path: '', redirect: '/dashboard' },
     { path: 'dashboard', component: () => import('../features/dashboard/DashboardPage.vue'), meta: {title:'Overview'} },
+    { path: 'reporting', name: 'reporting', component: () => import('../features/reporting/ReportingPage.vue'), meta: {permission:'reports.view', title:'Reports & documents'} },
     { path: 'profile', component: () => import('../features/settings/ProfilePage.vue'), meta: {title:'My profile'} },
     { path: 'users', component: () => import('../features/users/UsersPage.vue'), meta: {permission:'users.view', title:'Users'} },
     { path: 'users/new', component: () => import('../features/users/UserForm.vue'), meta: {permission:'users.create', title:'Add user'} },

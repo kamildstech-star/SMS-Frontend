@@ -59,6 +59,7 @@ export type Capability =
   | 'documents.view' | 'documents.manage'
   | 'fees.view' | 'fees.configure' | 'fees.generate' | 'fees.collect' | 'fees.bank.record'
   | 'stripe.testing.view'
+  | 'reports.view' | 'reports.export' | 'reports.student-documents.view' | 'reports.student-documents.issue'
   | 'fees.adjust' | 'fees.reverse' | 'fees.refunds.request' | 'fees.refunds.approve' | 'fees.refunds.settle' | 'fees.reconcile'
 
   | 'attendance.view' | 'attendance.all' | 'attendance.mark' | 'attendance.submit' | 'attendance.lock'
