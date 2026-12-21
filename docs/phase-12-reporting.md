@@ -7,3 +7,7 @@ Run a report before selecting CSV, Excel or PDF. **Queue export** submits the fi
 In **Student documents**, find pupils by admission number or name and select an enrollment year. Staff with explicit issuance access can review and issue an ID, study certificate or leaving certificate. An issuance stores a dated snapshot and template version. Reprinting does not rewrite that snapshot. Challans, receipts, published report cards and payslips open from their source modules and still require their existing grants.
 
 Real student records and generated documents must not be added to this repository or shared in screenshots.
+
+### Audit updates
+
+The applicable reports offer year-specific class and section choices, an inclusive custom date range up to 93 days, and enrollment/application status where supported. An attendance dashboard drill-down carries the exact selected context. Library, transport and inventory reports show source-backed operational metrics and do not post fees or movements. Transport shows its effective service date. An attendance breakdown and the signed-in staff member's own recent export status are shown only where authorized; there is no school-wide activity feed.

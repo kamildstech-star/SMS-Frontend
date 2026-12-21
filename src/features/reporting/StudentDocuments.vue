@@ -16,13 +16,14 @@ const kind = ref('')
 const page = ref(1)
 const lastPage = ref(1)
 const loading = ref(false)
+const historyLoaded = ref(false)
 const working = ref(false)
 const confirming = ref(false)
 const searched = ref(false)
 const error = ref('')
 const notice = ref('')
 let version = 0
-let retry: {scope: string; key: string} | undefined
+const retries = new Map<string, string>()
 
 watch([year, q], () => {
   version++
@@ -30,13 +31,20 @@ watch([year, q], () => {
   pupil.value = ''
   pupils.value = []
   searched.value = false
-  history.value = []
+  clearHistory()
   confirming.value = false
   error.value = ''
   notice.value = ''
 }, {flush:'sync'})
 watch([pupil, kind], () => { confirming.value = false; notice.value = '' })
 onBeforeUnmount(() => { version++ })
+
+function clearHistory() {
+  history.value = []
+  historyLoaded.value = false
+  page.value = 1
+  lastPage.value = 1
+}
 
 async function search() {
   if (year.value === '') return
@@ -45,7 +53,8 @@ async function search() {
   error.value = ''
   pupils.value = []
   pupil.value = ''
-  history.value = []
+  clearHistory()
+  searched.value = false
   try {
     const rows = await reporting.pupils(year.value, q.value.trim())
     if (rev !== version) return
@@ -59,15 +68,17 @@ async function search() {
 }
 
 async function loadHistory(nextPage = 1) {
-  history.value = []
-  if (!pupil.value || !year.value) return
   const rev = ++version
-  loading.value = true
+  clearHistory()
+  loading.value = false
   error.value = ''
+  if (!pupil.value || !year.value) return
+  loading.value = true
   try {
     const data = await reporting.documents(pupil.value, year.value, nextPage)
     if (rev === version) {
       history.value = data.data
+      historyLoaded.value = true
       page.value = nextPage
       lastPage.value = data.meta.last_page
     }
@@ -81,30 +92,39 @@ async function issue() {
   error.value = ''
   notice.value = ''
   working.value = true
+  const rev = version
   const scope = [pupil.value, year.value, kind.value].join(':')
   try {
-    if (retry?.scope !== scope) retry = {scope, key: crypto.randomUUID()}
-    const doc = await reporting.issue(pupil.value, year.value, kind.value, retry.key)
-    retry = undefined
+    const key = retries.get(scope) ?? crypto.randomUUID()
+    retries.set(scope, key)
+    const doc = await reporting.issue(pupil.value, year.value, kind.value, key)
+    retries.delete(scope)
+    if (rev !== version) return
     confirming.value = false
-    await loadHistory()
-    notice.value = doc.title + ' issued. Download it from the history below.'
+    const pendingHistory = loadHistory()
+    const refreshed = version
+    await pendingHistory
+    if (refreshed === version) notice.value = doc.title + (historyLoaded.value ? ' issued. Download it from the history below.' : ' issued. Reload the history to download it.')
   } catch (e) {
-    if (e instanceof ApiError && e.status < 500 && ![419, 429].includes(e.status)) retry = undefined
-    error.value = availableError(e, 'The document could not be issued. Retry the same request if needed.')
+    if (e instanceof ApiError && e.status < 500 && ![419, 429].includes(e.status)) retries.delete(scope)
+    if (rev === version) error.value = availableError(e, 'The document could not be issued. Retry the same request if needed.')
   } finally { working.value = false }
 }
 
 async function download(doc: DocumentRow) {
+  if (working.value) return
   working.value = true
   error.value = ''
+  const rev = version
   try {
     const blob = await reporting.download('student-documents', doc.id)
+    if (rev !== version) return
     const url = URL.createObjectURL(blob)
     Object.assign(document.createElement('a'), {href:url, download:doc.kind + '-' + doc.reference + '.pdf'}).click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch (e) {
-    if (e instanceof ApiError && [403, 404].includes(e.status)) history.value = []
+    if (rev !== version) return
+    if (e instanceof ApiError && [403, 404].includes(e.status)) clearHistory()
     error.value = availableError(e, 'Unable to download this document.')
   } finally { working.value = false }
 }
@@ -143,7 +163,8 @@ async function download(doc: DocumentRow) {
         <button class="btn btn-secondary" :disabled="working" @click="confirming = false">Cancel</button></div>
       </div>
       <h3>Issued document history</h3>
-      <p v-if="!history.length && !loading">No documents have been issued for this student and year.</p>
+      <p v-if="!history.length && historyLoaded && !loading">No documents have been issued for this student and year.</p>
+      <button v-if="!historyLoaded && !loading" class="btn btn-secondary" :disabled="working" @click="loadHistory()">Reload document history</button>
       <ul class="doc-list">
         <li v-for="doc in history" :key="doc.id"><div><strong>{{ doc.title }}</strong><br />
           <small>{{ doc.issued_on }} · Template v{{ doc.template_version }} · {{ doc.reference }}</small></div>
@@ -151,9 +172,9 @@ async function download(doc: DocumentRow) {
         </li>
       </ul>
       <div v-if="lastPage > 1" class="doc-actions">
-        <button class="btn btn-secondary" :disabled="page <= 1 || loading" @click="loadHistory(page - 1)">Previous</button>
+        <button class="btn btn-secondary" :disabled="page <= 1 || loading || working" @click="loadHistory(page - 1)">Previous</button>
         <small>Page {{ page }} of {{ lastPage }}</small>
-        <button class="btn btn-secondary" :disabled="page >= lastPage || loading" @click="loadHistory(page + 1)">Next</button>
+        <button class="btn btn-secondary" :disabled="page >= lastPage || loading || working" @click="loadHistory(page + 1)">Next</button>
       </div>
     </template>
   </section>

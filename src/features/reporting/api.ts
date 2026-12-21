@@ -1,10 +1,14 @@
 import { api } from '../../services/request'
 
-export type Filters = { year_id?: number; month?: string }
+export type Filters = { year_id?: number; month?: string; year_class_id?: number; section_id?: number; from?: string; to?: string; status?: string; on?: string }
+export interface Dimensions {
+  classes: {id: number; name: string; code: string}[]
+  sections: {id: number; year_class_id: number; name: string; code: string}[]
+}
 export type Scalar = string | number | null
 export type Format = 'csv' | 'xlsx' | 'pdf'
 export interface Year { id: number; name: string; starts_on: string; ends_on: string }
-export interface ReportOption { key: string; label: string; needs_year: boolean; needs_month: boolean; optional_month: boolean }
+export interface ReportOption { key: string; label: string; needs_year: boolean; needs_month: boolean; optional_month: boolean; class_section?: boolean; date_range?: boolean; report_on?: boolean; statuses?: string[] }
 export interface Options {
   years: Year[]; current_year: number | null; month: string; reports: ReportOption[]
   can_export: boolean; can_view_documents: boolean; can_issue_documents: boolean
@@ -36,6 +40,7 @@ export function params(filters: Record<string, string | number | undefined>): st
 
 export const reporting = {
   options: () => one<Options>('/options'),
+  dimensions: (year_id: number) => one<Dimensions>('/dimensions' + params({ year_id })),
   dashboard: (filters: Filters) => one<Card[]>('/dashboard' + params(filters)),
   report: (key: string, filters: Filters, page: number) => one<Report>('/reports/' + encodeURIComponent(key) + params({ ...filters, page })),
   exports: () => one<Export[]>('/exports'),

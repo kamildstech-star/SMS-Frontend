@@ -1,9 +1,15 @@
 import type { Filters, ReportOption, Scalar } from './api'
 
-export function reportingFilters(option: ReportOption, year: number | '', month: string, includeFeeMonth: boolean): Filters {
+export function reportingFilters(option: ReportOption, year: number | '', month: string, includeFeeMonth: boolean, filters: Filters = {}): Filters {
+  const dateRange = Boolean(option.date_range && filters.from && filters.to)
   return {
     ...(option.needs_year && year !== '' ? { year_id: year } : {}),
-    ...(option.needs_month && (!option.optional_month || includeFeeMonth) ? { month } : {}),
+    ...(option.needs_month && !dateRange && (!option.optional_month || includeFeeMonth) ? { month } : {}),
+    ...(option.class_section && filters.year_class_id ? { year_class_id: filters.year_class_id } : {}),
+    ...(option.class_section && filters.section_id ? { section_id: filters.section_id } : {}),
+    ...(dateRange ? { from: filters.from, to: filters.to } : {}),
+    ...(filters.status && option.statuses?.includes(filters.status) ? { status: filters.status } : {}),
+    ...(option.report_on && filters.on ? { on: filters.on } : {}),
   }
 }
 
