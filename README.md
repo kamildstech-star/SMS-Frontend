@@ -101,3 +101,9 @@ School operations for staff with the corresponding grants. Confidential discipli
 screens require a separately delegated role, including for School Admin accounts.
 Run `npm ci` then `npm run dev` for a local synthetic rehearsal; existing
 same-origin Sanctum setup remains unchanged.
+
+## Phase 13 browser and pilot checks
+
+Use the [isolated browser smoke and pilot checklist](docs/phase-13-pilot-uat.md)
+and [built staging checks](docs/phase-13/browser-release-checks.md).
+The smoke must use a disposable loopback backend and synthetic records. A test pass is not go-live approval.

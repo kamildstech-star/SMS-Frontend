@@ -29,3 +29,5 @@ This repository is the Vue/Vite SPA for the School Management System. Work in th
 - Phase 11 public admissions runs separately from Stripe testing. Never put an applicant tracking key in URLs, logs, or browser storage. Show only receipt/status information publicly, and use the existing staff approval workflow for placement and student conversion.
 
 - Phase 12 reporting consumes authoritative academic and finance APIs. Preserve filters from the completed preview when queuing an export. Never persist private report data, export results or student documents in browser storage. Staff navigation and file download checks do not replace API authorization.
+
+- Phase 13 validates paired backend/frontend releases with synthetic data. Distinguish dev/Vite integration from built staging, and do not deploy, import school data, or start live providers without separate authorization. See docs/phase-13/browser-release-checks.md.
