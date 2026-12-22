@@ -50,3 +50,9 @@
  .registry-toolbar { padding:.75rem; }
  .registry-dialog { padding:.82rem; }
 }
+
+/* Keep desktop-width registry data scrollable inside its focusable wrapper on phones.
+   The global Users table keeps its independent stacked-row presentation. */
+@media (max-width:540px) {
+ .table-wrap:has(> .registry-table) { max-width:100%; min-width:0; overflow-x:auto; }
+}

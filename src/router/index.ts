@@ -8,6 +8,7 @@ import AuthLayout from '../layouts/AuthLayout.vue'
 import AppLayout from '../layouts/AppLayout.vue'
 import PortalLayout from '../layouts/PortalLayout.vue'
 import MessagePage from '../components/MessagePage.vue'
+import SessionUnavailablePage from '../features/auth/SessionUnavailablePage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -22,6 +23,11 @@ declare module 'vue-router' {
 }
 
 const routes: RouteRecordRaw[] = [
+  // Match the landing URL before either layout parent. A protected target still runs its guards.
+  { path: '/', redirect: '/dashboard' },
+  { path: '/session-unavailable', component: AuthLayout, children: [
+    { path: '', name: 'session-unavailable', component: SessionUnavailablePage, meta: {public:true, title:'Session check unavailable'} },
+  ] },
   { path: '/apply', name: 'public-admissions', component: () => import('../features/publicAdmissions/PublicAdmissionsPage.vue'), meta: {public:true, title:'Online admissions'} },
   { path: '/', component: AuthLayout, children: [
     { path: 'login', name: 'login', component: () => import('../features/auth/LoginPage.vue'), meta: {guest:true, title:'Sign in'} },
@@ -32,7 +38,6 @@ const routes: RouteRecordRaw[] = [
     { path: '', name: 'family-portal', component: () => import('../features/portal/FamilyPortalPage.vue'), meta: {family:true, permission:'portal.view', title:'Family portal'} },
   ] },
   { path: '/', component: AppLayout, children: [
-    { path: '', redirect: '/dashboard' },
     { path: 'dashboard', component: () => import('../features/dashboard/DashboardPage.vue'), meta: {title:'Overview'} },
     { path: 'reporting', name: 'reporting', component: () => import('../features/reporting/ReportingPage.vue'), meta: {permission:'reports.view', title:'Reports & documents'} },
     { path: 'profile', component: () => import('../features/settings/ProfilePage.vue'), meta: {title:'My profile'} },
@@ -87,12 +92,14 @@ export function createAppRouter(pinia: Pinia) {
     const wasSignedIn = !!session.user
     // Refresh when entering another protected page, not just on a full browser load.
     // API requests still authorize each action and immediately surface expired sessions.
-    await session.ensure(from.matched.length > 0 && !to.meta.guest && from.path !== to.path)
+    await session.ensure(!to.meta.guest && (Boolean(session.checkError) || (from.matched.length > 0 && from.path !== to.path)))
     if (to.meta.guest) {
       // A signed-in user may still open a valid password-reset link.
       if (session.user && to.name === 'login') return safeNext(to.query.next)
       return
     }
+    // A failed verification never opens a protected view. Only a confirmed missing session goes to login.
+    if (session.checkError) return { name:'session-unavailable', query:{ next:to.fullPath } }
     if (!session.user) return { name:'login', query: { next: to.fullPath, ...((wasSignedIn && !session.checkError) || from.query.expired === '1' ? {expired:'1'} : {}) } }
     // Family sessions never render the staff shell. The API rechecks verified identity on each request.
     if (session.can('portal.view') && !to.meta.family) return {name:'family-portal'}

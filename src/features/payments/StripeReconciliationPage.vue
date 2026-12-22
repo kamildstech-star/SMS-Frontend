@@ -15,11 +15,18 @@ const openRefund=ref<number>()
 const page=ref(1)
 const status=ref<TestPaymentState|''>('')
 const filter=ref<TestPaymentState|''>('')
+const available=ref<boolean>()
 const states:TestPaymentState[]=['creating','open','pending','simulated','unapplied','expired','failed']
 const ledger=useQuery(async signal=>{
-  try {return await reconcileTestPayments(page.value,filter.value,signal)}
-  catch (error) {
-    if(error instanceof ApiError && error.status===404) throw new Error('Stripe test reconciliation is not enabled for this school.')
+  try {
+    const result=await reconcileTestPayments(page.value,filter.value,signal)
+    if(!signal.aborted) available.value=true
+    return result
+  } catch (error) {
+    if(error instanceof ApiError && error.status===404) {
+      if(!signal.aborted) available.value=false
+      return null
+    }
     throw error
   }
 })
@@ -39,7 +46,8 @@ function move(next:number){
         <strong>Sandbox only. No live funds or school fee balance changes.</strong>
         <button class="btn btn-secondary btn-small" type="button" :disabled="ledger.loading.value" @click="ledger.load">Refresh test reconciliation</button>
       </div>
-      <form class="hr-row" @submit.prevent="applyStatus">
+      <p v-if="available === false" role="status">Stripe test reconciliation is not enabled for this school.</p>
+      <form v-if="available === true" class="hr-row" @submit.prevent="applyStatus">
         <Field label="Attempt status" for-id="stripe-test-status"><select id="stripe-test-status" v-model="status">
           <option value="">All statuses</option><option v-for="state in states" :key="state" :value="state">{{paymentState(state).label}}</option>
         </select></Field>

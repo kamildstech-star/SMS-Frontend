@@ -7,7 +7,7 @@ import { api, availableError, ApiError, fieldError, readCookie, requestHeaders, 
 test('redirects stay on the app and skip auth-page loops', () => {
   assert.equal(safeNext('/users?page=2'), '/users?page=2')
   assert.equal(safeNext('/settings#details'), '/settings#details')
-  for (const bad of [undefined, ['//outside.test'], '//outside.test', 'https://outside.test', '/\\outside.test', '/\nusers', '/login?next=/users', '/LOGIN/', '/forgot-password', '/reset-password?token=some-token', '/Reset-Password/']) {
+  for (const bad of [undefined, ['//outside.test'], '//outside.test', 'https://outside.test', '/\\outside.test', '/\nusers', '/login?next=/users', '/LOGIN/', '/forgot-password', '/reset-password?token=some-token', '/Reset-Password/', '/session-unavailable?next=/users', '/SESSION-UNAVAILABLE/']) {
     assert.equal(safeNext(bad), '/dashboard')
   }
 })

@@ -28,7 +28,14 @@ async function submit() {
     await session.login(email.value.trim(), password.value)
     password.value = ''
     await router.replace(safeNext(route.query.next))
-  } catch (failure) { error.value = failure }
+  } catch (failure) {
+    // A successful credential POST can be followed by a temporarily unavailable session check.
+    // Retry only that read, not the credentials POST.
+    if (session.checkError && failure === session.checkError) {
+      password.value = ''
+      await router.replace({ name:'session-unavailable', query:{ next:safeNext(route.query.next) } })
+    } else error.value = failure
+  }
   finally { busy.value = false }
 }
 </script>

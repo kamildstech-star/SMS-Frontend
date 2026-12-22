@@ -115,7 +115,7 @@ async function signOut() {
         <template v-if="session.can('fees.view')||session.can('stripe.testing.view')">
           <p>FINANCE</p>
           <RouterLink v-if="session.can('fees.view')" to="/fees"><Icon name="grid" /> Fees &amp; collections</RouterLink>
-          <RouterLink v-if="session.can('stripe.testing.view')" to="/stripe-test-reconciliation"><Icon name="check" /> Stripe test reconciliation</RouterLink>
+          <RouterLink v-if="session.can('stripe.testing.view')" to="/stripe-test-reconciliation"><Icon name="check" /> Stripe test reconciliation (sandbox)</RouterLink>
         </template>
         <p>ACCOUNT</p>
         <RouterLink to="/profile"><Icon name="user" /> My profile</RouterLink>
@@ -184,7 +184,7 @@ async function signOut() {
       <template v-if="session.can('fees.view')||session.can('stripe.testing.view')">
         <p>FINANCE</p>
         <RouterLink v-if="session.can('fees.view')" to="/fees" @click="closeNav"><Icon name="grid" /> Fees &amp; collections</RouterLink>
-        <RouterLink v-if="session.can('stripe.testing.view')" to="/stripe-test-reconciliation" @click="closeNav"><Icon name="check" /> Stripe test reconciliation</RouterLink>
+        <RouterLink v-if="session.can('stripe.testing.view')" to="/stripe-test-reconciliation" @click="closeNav"><Icon name="check" /> Stripe test reconciliation (sandbox)</RouterLink>
       </template>
       <p>ACCOUNT</p>
       <RouterLink to="/profile" @click="closeNav"><Icon name="user" /> My profile</RouterLink>
